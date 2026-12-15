@@ -1,0 +1,16 @@
+.venv/
+.pytest_cache/
+__pycache__/
+*.pyc
+# model weights (download from HF on first run)
+weights/
+models/*.mlpackage/
+# audio inputs/outputs and logs (local only)
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.raw
+logs_*.log
+*.mlpackage/

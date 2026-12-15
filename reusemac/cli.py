@@ -1,0 +1,160 @@
+"""REUSEmac CLI: `reusemac enhance in.wav out.wav` (any ffmpeg-readable input)."""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import time
+
+import numpy as np
+
+from . import __version__
+from .audio import decode_to_raw, encode_from_raw, probe, temp_raw_path
+from .chunking import plan_windows, run_ola_engine
+
+PRESETS = {
+    # default: native sample rate (matches HF Spaces behaviour), 6 s Hann
+    # windows at 50% hop, silence skipping on. Scan batch-slicing keeps RAM
+    # bounded (~0.5 GB) even at 48 kHz now.
+    "quality": dict(sr="native", window=6.0, hop=3.0, silence=True),
+    # tuned for 8 GB M-series laptops / speed: 16 kHz processing (3x cheaper
+    # than 48 kHz), same windows.
+    "laptop": dict(sr="auto", window=6.0, hop=3.0, silence=True),
+    "fast": dict(sr="8000", window=6.0, hop=3.0, silence=True),
+}
+
+
+def _resolve_sr(spec: str, native_sr: int) -> int:
+    if spec == "native":
+        return native_sr
+    if spec == "auto":
+        return 16000 if native_sr > 24000 else native_sr
+    return int(spec)
+
+
+def _make_enhancer(backend: str, args):
+    if backend == "torch":
+        from .backends_torch import TorchEnhancer
+        return TorchEnhancer(device=args.device, scan_dtype=args.scan_dtype)
+    if backend == "mlx":
+        from .backends_mlx import MLXEnhancer
+        return MLXEnhancer(dtype=getattr(args, "mlx_dtype", "fp32"), scan_dtype=args.scan_dtype)
+    if backend == "coreml":
+        from .backends_coreml import CoreMLEnhancer
+        return CoreMLEnhancer(model_path=args.coreml_model, sr_hint=None)
+    raise ValueError(f"unknown backend {backend!r}")
+
+
+def cmd_enhance(args) -> int:
+    preset = dict(PRESETS[args.preset])
+    if args.sr:
+        preset["sr"] = args.sr
+    if args.chunk:
+        preset["window"] = args.chunk
+    if getattr(args, "window", None):
+        preset["window"] = args.window
+    if args.hop:
+        preset["hop"] = args.hop
+    if args.no_silence_skip:
+        preset["silence"] = False
+
+    info = probe(args.input)
+    target_sr = _resolve_sr(str(preset["sr"]), info.sample_rate)
+    dual = bool(args.dual and info.channels > 1)
+    nch = info.channels if dual else 1
+
+    t0 = time.time()
+    raw_in = temp_raw_path("in")
+    raw_out = temp_raw_path("out")
+    try:
+        _, env, n_frames = decode_to_raw(args.input, raw_in, target_sr, channels=nch)
+        if n_frames == 0:
+            print("error: input decoded to zero samples", file=sys.stderr)
+            return 1
+        if args.verbose:
+            print(f"input: {info.sample_rate} Hz x{info.channels}ch -> processing at "
+                  f"{target_sr} Hz x{nch}ch, {n_frames/target_sr:.1f}s", file=sys.stderr)
+
+        silence_db = -55.0 if preset["silence"] else -200.0
+        windows = plan_windows(env, target_sr, n_frames, window_s=preset["window"],
+                               hop_s=preset["hop"], silence_dbfs=silence_db)
+        skipped = sum(1 for w in windows if w.skip)
+        if args.verbose:
+            print(f"windows: {len(windows)} (window {preset['window']}s hop {preset['hop']}s), "
+                  f"silence-skipped: {skipped}", file=sys.stderr)
+
+        enhancer = _make_enhancer(args.backend, args)
+        # CoreML enhancer needs the target sr to pick/build its chunk model:
+        if args.backend == "coreml" and hasattr(enhancer, "set_sr"):
+            enhancer.set_sr(target_sr)
+
+        def progress(frac: float):
+            if args.verbose:
+                print(f"\r  {frac*100:5.1f}%", end="", file=sys.stderr, flush=True)
+
+        inp = np.memmap(raw_in, dtype=np.float32, mode="r")
+        if dual:
+            inp = inp.reshape(n_frames, nch)
+            out = np.memmap(raw_out, dtype=np.float32, mode="w+", shape=inp.shape)
+            for c in range(nch):
+                col_in = np.array(inp[:, c], dtype=np.float32)
+                col_out = np.memmap(temp_raw_path(f"out_c{c}"), dtype=np.float32,
+                                    mode="w+", shape=n_frames)
+                run_ola_engine(col_in, col_out, target_sr, windows, enhancer, progress)
+                out[:, c] = col_out
+                del col_out
+            out.flush()
+            del out
+        else:
+            out = np.memmap(raw_out, dtype=np.float32, mode="w+", shape=n_frames)
+            run_ola_engine(inp, out, target_sr, windows, enhancer, progress)
+            out.flush()
+            del out
+        if args.verbose:
+            print(file=sys.stderr)
+
+        encode_from_raw(raw_out, args.output, sample_rate=target_sr, channels=nch,
+                        n_frames=n_frames, out_sample_rate=info.sample_rate,
+                        expected_out_frames=int(round(n_frames * info.sample_rate / target_sr)))
+        dt = time.time() - t0
+        dur = n_frames / target_sr
+        if args.verbose:
+            print(f"done in {dt:.1f}s for {dur:.1f}s audio (RTF {dt/max(dur,1e-9):.2f}) "
+                  f"backend={args.backend}", file=sys.stderr)
+        return 0
+    finally:
+        for p in (raw_in, raw_out):
+            try:
+                os.unlink(p)
+            except OSError:
+                pass
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="reusemac", description=__doc__)
+    ap.add_argument("--version", action="version", version=f"reusemac {__version__}")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    e = sub.add_parser("enhance", help="enhance an audio file (any length)")
+    e.add_argument("input")
+    e.add_argument("output")
+    e.add_argument("--backend", choices=["torch", "mlx", "coreml"], default="mlx")
+    e.add_argument("--preset", choices=list(PRESETS), default="quality")
+    e.add_argument("--sr", default=None, help="auto|native|8000|16000|24000|32000|48000")
+    e.add_argument("--chunk", type=float, default=None, help="window seconds (alias --window)")
+    e.add_argument("--window", type=float, default=None, help="window seconds")
+    e.add_argument("--hop", type=float, default=None, help="hop seconds between windows (default window/2)")
+    e.add_argument("--ctx", type=float, default=None, help="deprecated; overlap-add uses hop=window/2")
+    e.add_argument("--dual", action="store_true", help="process each channel separately (keep channel count)")
+    e.add_argument("--no-silence-skip", action="store_true")
+    e.add_argument("--device", default="auto", help="torch backend: auto|mps|cpu")
+    e.add_argument("--scan-dtype", dest="scan_dtype", choices=["fp32", "fp16"], default="fp16",
+                   help="scan tensor precision (fp16 ≈ identical output, less traffic)")
+    e.add_argument("--coreml-model", default=None, help="path to .mlpackage (coreml backend)")
+    e.add_argument("-v", "--verbose", action="store_true")
+    e.set_defaults(func=cmd_enhance)
+    args = ap.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
