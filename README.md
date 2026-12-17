@@ -109,10 +109,13 @@ MLX: more memory passes and no fused-kernel benefit), sequence-major layout
 quality-neutral), fusing the C-weighted readout into the scan loop
 (**1.6×** on that stage), and batching OLA windows (no gain).
 
-The remaining big lever is a fused custom Metal scan: MLX 0.32.5 does expose
-`mx.fast.metal_kernel`, and an independent probe measured **6–12× over the
-eager loop** for a fused lane-scan. Our in-tree kernel implementation is
-still being validated for exactness.
+The big lever turned out to be a **fused custom Metal scan**: MLX 0.32.5
+exposes `mx.fast.metal_kernel`, so `mlx_model.py` now ships a hand-written
+Metal selective scan with the C-weighted readout fused in (the state lives in
+a register for the whole sequence; the 16-lane readout reduces with
+`simd_shuffle_down`), plus `mx.compile`d prep/finish. Together with the
+earlier work that took MLX from RTF ~1.0 to **RTF 0.32–0.36 at 16 kHz**
+(output unchanged, corr 0.999983 vs the torch reference).
 
 ### The scan layout trick (the main porting insight)
 
@@ -139,8 +142,8 @@ reproduce with `scripts/benchmark.py`):
 
 | backend | RTF (6 s window, 16 kHz) | peak RSS | vs fp32 torch ref |
 |---|---|---|---|
-| MLX fp32 weights, fp16 scan (default) | 1.42 | 0.48 GB | corr 0.99999 |
-| MLX fp16 weights/scan | ~1.25 (2 s window) | ~0.5 GB | corr 0.99999 |
+| MLX + fused Metal scan, compiled prep/finish (default) | **0.36** | 0.43 GB | corr 0.99998 |
+| MLX loop scan (before the Metal kernel) | 1.42 | 0.48 GB | corr 0.99999 |
 | torch MPS fp32 (fp16 scan) | 2.69 | 0.58 GB | reference |
 
 Single 4 s window at 48 kHz, cold (includes MLX graph build): MLX 21.8 s /

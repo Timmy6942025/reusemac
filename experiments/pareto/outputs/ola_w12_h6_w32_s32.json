@@ -1,0 +1,30 @@
+{
+ "name": "ola_w12_h6_w32_s32",
+ "spec": {
+  "window": 12,
+  "hop": 6,
+  "dtype": "fp32",
+  "scan": "fp32",
+  "weight": "hann"
+ },
+ "times": [
+  132.63157920799858,
+  327.78569612499996
+ ],
+ "median_s": 230.20863766649927,
+ "reps": 2,
+ "audio_s": 12.0,
+ "stats": {
+  "n_calls": 3,
+  "skipped": 0,
+  "call_times": [
+   189.7599268749982,
+   102.41778320899903,
+   35.556092249993526
+  ],
+  "wsum_min": 0.999991774559021,
+  "wsum_zero_frac": 0.0,
+  "n_windows": 3
+ },
+ "silence_dbfs": -55.0
+}

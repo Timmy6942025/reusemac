@@ -1,0 +1,4 @@
+ola_w12_h6_w32_s32: median 230.21s  times=['132.63', '327.79']  calls=3 skipped=0 call_s=['189.76', '102.42', '35.56']
+ola_w12_h12_w32_s16: median 13.66s  times=['14.43', '12.89']  calls=2 skipped=0 call_s=['6.45', '6.44']
+ola_w12_h9_w32_s16: median 16.81s  times=['16.92', '16.70']  calls=2 skipped=0 call_s=['6.94', '9.76']
+ola_w12_h6_w32_s16: median 34.37s  times=['26.92', '41.83']  calls=3 skipped=0 call_s=['6.68', '17.89', '17.26']

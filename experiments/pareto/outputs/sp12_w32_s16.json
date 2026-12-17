@@ -1,0 +1,26 @@
+{
+ "name": "sp12_w32_s16",
+ "spec": {
+  "single": true,
+  "dtype": "fp32",
+  "scan": "fp16"
+ },
+ "times": [
+  37.29812149999634,
+  75.63987745800114,
+  43.779450082998665
+ ],
+ "median_s": 43.779450082998665,
+ "reps": 3,
+ "audio_s": 12.0,
+ "stats": {
+  "n_calls": 1,
+  "skipped": 0,
+  "call_times": [
+   43.779442999999446
+  ],
+  "wsum_min": null,
+  "wsum_zero_frac": null
+ },
+ "silence_dbfs": -55.0
+}

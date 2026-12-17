@@ -1,0 +1,9 @@
+ola_w12_h6_w16_s32: median 36.21s  times=['36.21']  calls=3 skipped=0 call_s=['8.79', '17.54', '9.88']
+FAILED ola_w12_h6_w16_s16
+FAILED ola_w12_h12_clamp1e-3_w32_s32
+FAILED ola_w12_h12_xf50ms_w32_s32
+/Users/Timothy/reusemac/.venv/bin/python: can't open file '/Users/Timothy/reusemac/experiments/pareto/run.py': [Errno 2] No such file or directory
+FAILED ola_w12_h6_clamp1e-3_w32_s32
+/Users/Timothy/reusemac/.venv/bin/python: can't open file '/Users/Timothy/reusemac/experiments/pareto/run.py': [Errno 2] No such file or directory
+FAILED ola_w24_h12_w32_s32
+DONE

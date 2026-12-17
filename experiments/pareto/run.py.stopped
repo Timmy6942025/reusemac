@@ -1,0 +1,44 @@
+"""CLI runner: python run.py <variant> [<variant> ...] [--reps N]
+
+Each variant's output and timing record are written to experiments/pareto/outputs/.
+Run with `nice -n 15` since it uses the GPU.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import pareto_lib as L
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("names", nargs="*")
+    ap.add_argument("--reps", type=int, default=1)
+    ap.add_argument("--silence", type=float, default=-55.0,
+                    help="plan_windows silence threshold dBFS (default -55; -200 disables skip)")
+    ap.add_argument("--list", action="store_true")
+    args = ap.parse_args()
+
+    specs = L.variant_specs()
+    if args.list:
+        for k, v in specs.items():
+            print(k, v)
+        return
+    names = args.names or list(specs)
+    for name in names:
+        if name not in specs:
+            sys.exit(f"unknown variant {name!r}")
+        rec = L.run_variant(name, reps=args.reps, silence_dbfs=args.silence)
+        st = rec["stats"]
+        print(f"{name}: median {rec['median_s']:.2f}s  times={['%.2f' % t for t in rec['times']]}  "
+              f"calls={st.get('n_calls')} skipped={st.get('skipped')} "
+              f"call_s={['%.2f' % t for t in st.get('call_times', [])]}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

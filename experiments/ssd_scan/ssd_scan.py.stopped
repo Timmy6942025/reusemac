@@ -1,0 +1,284 @@
+#!/usr/bin/env python
+"""Chunked-matmul selective scan prototype for MLX (Mamba-1, SubQ speech model).
+
+Standalone experiment; nothing outside experiments/ssd_scan is touched.
+
+Recurrence per (batch b, channel d, state n)::
+
+    h_t = a_t * h_{t-1} + b_t,            a, b, h: [B, L, D, N]
+
+Within a chunk of k steps, with cs_t = sum_{j<=t} log a_j (inclusive cumsum)::
+
+    h_t = exp(cs_t) h_in + sum_{i<=t} exp(cs_t - cs_i) b_i
+        = u_t * ( sum_{i<=t} v_i b_i + a_0 h_in )
+    u_t = exp(cs_t - cs_0) <= 1      v_i = exp(cs_0 - cs_i) >= 1   (decaying a)
+
+``sum_{i<=t}`` is a causal prefix over time: a lower-triangular [k,k] matmul
+against the [k, D*N] block of ``v*b`` (mode="matmul"), or the equivalent
+``cumsum`` (mode="cumsum").  The inter-chunk state ``h_in`` is carried by a
+sequential loop over the L/k chunks.
+
+Numerics: the factorization is exact in exact arithmetic.  In floating point
+``v`` can overflow when the total decay inside one chunk is large, so it is
+clamped at exp(80) (fp32) / exp(10.5) (fp16).  A clamped term only perturbs
+h_t whose true value is already below relative precision of the recent b
+terms -- except exactly at t == i, where the clamped entry under-estimates
+b_i (see RESULTS.md caveats).  For fp16 keep the per-chunk decay sum
+|cs_k| below ~11, or run the intra-chunk matmul in fp32 via cd=mx.float32.
+
+Usage:
+    python ssd_scan.py verify     # correctness vs plain loop
+    python ssd_scan.py bench      # loop vs chunked, k in {16,32,64,128}
+    python ssd_scan.py all
+"""
+
+import argparse
+import math
+import statistics
+import time
+
+import mlx.core as mx
+
+KS = (16, 32, 64, 128)
+
+
+# --------------------------------------------------------------------- inputs
+def make_inputs(B, L, D, N, dtype=mx.float32, seed=0, dt_scale=0.02):
+    """Mamba-like random inputs: A_dn in [-20, -1], dt in [0, dt_scale]."""
+    mx.random.seed(seed)
+    A = -mx.exp(mx.random.uniform(0.0, math.log(20.0), (D, N)))  # [D, N]
+    dt = mx.random.uniform(0.0, 1.0, (B, L)) * dt_scale
+    a = mx.exp(dt[..., None, None] * A)  # decaying, in (0, 1]
+    b = mx.random.normal((B, L, D, N)) * dt[..., None, None]
+    C = mx.random.normal((B, L, N))
+    mx.eval(a, b, C)
+    return a.astype(dtype), b.astype(dtype), C
+
+
+# ------------------------------------------------------------------ reference
+def loop_scan(a, b):
+    """Plain sequential scan over L, state-only.  [B,L,D,N] -> h [B,L,D,N]."""
+    B, L, D, N = a.shape
+    h = mx.zeros((B, D, N), dtype=a.dtype)
+    ys = []
+    for t in range(L):
+        h = a[:, t] * h + b[:, t]
+        ys.append(h)
+    return mx.stack(ys, axis=1)
+
+
+def loop_scan_y(a, b, C):
+    """Sequential scan with the C-readout fused in (what the model runs today)."""
+    B, L, D, N = a.shape
+    h = mx.zeros((B, D, N), dtype=a.dtype)
+    ys = []
+    for t in range(L):
+        h = a[:, t] * h + b[:, t]
+        ys.append(mx.sum(h.astype(mx.float32) * C[:, t, None, :], axis=-1))
+    return mx.stack(ys, axis=1)
+
+
+# ------------------------------------------------------------- chunked matmul
+def _vmax(cd):
+    return {mx.float16: 10.5, mx.bfloat16: 60.0}.get(cd, 80.0)
+
+
+def _chunked_core(a, b, C, k, cd, mode):
+    """Graph-only implementation.  C is None -> return h, else fused y.
+
+    All full-sequence intermediates live in [B, L, D, N]; the only sequential
+    part is the short loop over L/k chunks carrying h_in.
+    """
+    B, L, D, N = a.shape
+    nch = (L + k - 1) // k
+    pad = nch * k - L
+    if pad:  # a=1, b=0 leaves h unchanged, so padding is exact for h
+        a = mx.concatenate([a, mx.ones((B, pad, D, N), a.dtype)], axis=1)
+        b = mx.concatenate([b, mx.zeros((B, pad, D, N), b.dtype)], axis=1)
+        if C is not None:
+            C = mx.concatenate([C, mx.zeros((B, pad, N), C.dtype)], axis=1)
+    av = a.reshape(B, nch, k, D, N)
+    bv = b.reshape(B, nch, k, D, N)
+    a0 = av[:, :, 0].astype(mx.float32)  # first decay of each chunk = carry factor
+    la = mx.log(av.astype(mx.float32))
+    cs = mx.cumsum(la, axis=2)  # inclusive cumsum inside each chunk
+    cs0 = cs[:, :, :1]
+    u = mx.exp(cs - cs0)  # [B,nch,k,D,N] <= 1
+    v = mx.exp(mx.minimum(cs0 - cs, _vmax(cd)))  # >= 1, clamped
+    x = v * bv.astype(mx.float32)
+    xc = x.astype(cd).reshape(B, nch, k, D * N)
+    mask = mx.tril(mx.ones((k, k), dtype=cd))
+    h = mx.zeros((B, D, N), dtype=mx.float32)
+    outs, ys = [], []
+    for c in range(nch):
+        if mode == "matmul":
+            p = mx.matmul(mask, xc[:, c])  # [k,k] @ [B,k,D*N]
+        else:
+            p = mx.cumsum(xc[:, c], axis=1)
+        p = p.astype(mx.float32).reshape(B, k, D, N)
+        hc = u[:, c] * (p + (a0[:, c] * h)[:, None])  # intra-chunk + carried state
+        h = hc[:, -1]
+        if C is not None:
+            Cc = C[:, c * k:(c + 1) * k].astype(mx.float32)
+            ys.append(mx.sum(hc * Cc[:, :, None, :], axis=-1))
+        else:
+            outs.append(hc)
+    if C is not None:
+        return mx.concatenate(ys, axis=1)[:, :L]
+    return mx.concatenate(outs, axis=1)[:, :L].astype(a.dtype)
+
+
+_compiled = {}
+
+
+def _compiled_for(k, cd, mode, fused_y):
+    key = (k, cd, mode, fused_y)
+    if key not in _compiled:
+        if fused_y:
+            _compiled[key] = mx.compile(
+                lambda a, b, C: _chunked_core(a, b, C, k, cd, mode))
+        else:
+            _compiled[key] = mx.compile(
+                lambda a, b: _chunked_core(a, b, None, k, cd, mode))
+    return _compiled[key]
+
+
+def chunked_scan(a, b, chunk=64, cd=None, mode="matmul", compile=True):
+    """Chunked scan over L.  a, b: [B,L,D,N] -> h [B,L,D,N] (dtype of a)."""
+    cd = a.dtype if cd is None else cd
+    if compile:
+        return _compiled_for(chunk, cd, mode, False)(a, b)
+    return _chunked_core(a, b, None, chunk, cd, mode)
+
+
+def chunked_scan_y(a, b, C, chunk=64, cd=None, mode="matmul", compile=True):
+    """Chunked scan with C-readout fused per chunk.  -> y [B,L,D] fp32."""
+    cd = a.dtype if cd is None else cd
+    if compile:
+        return _compiled_for(chunk, cd, mode, True)(a, b, C)
+    return _chunked_core(a, b, C, chunk, cd, mode)
+
+
+# ---------------------------------------------------------------- utilities
+def errors(x, ref):
+    """max |x-ref| and max relative error (denominator floored at 1e-6)."""
+    diff = mx.abs(x.astype(mx.float32) - ref.astype(mx.float32))
+    denom = mx.maximum(mx.abs(ref.astype(mx.float32)), 1e-6)
+    return float(mx.max(diff)), float(mx.max(diff / denom))
+
+
+def bench(fn, reps=5, warmup=2):
+    for _ in range(warmup):
+        mx.eval(fn())
+    ts = []
+    for _ in range(reps):
+        t0 = time.perf_counter()
+        mx.eval(fn())
+        ts.append(time.perf_counter() - t0)
+    return statistics.median(ts), min(ts)
+
+
+# ------------------------------------------------------------------- verify
+def run_verify(args):
+    B, L, D, N = 162, 300, 256, 16
+    print(f"verify: B={B} L={L} D={D} N={N}")
+    for dtype in (mx.float32, mx.float16):
+        a, b, C = make_inputs(B, L, D, N, dtype)
+        ref = loop_scan(a.astype(mx.float32), b.astype(mx.float32))  # fp32 reference
+        ref_y = mx.sum(ref * C[:, :, None, :], axis=-1)
+        loop_h, loop_y = loop_scan(a, b), loop_scan_y(a, b, C)
+        eh, ey = errors(loop_h, ref), errors(loop_y, ref_y)
+        del loop_h, loop_y
+        print(f"\n[{dtype}] loop:       h max_abs={eh[0]:.3e} max_rel={eh[1]:.3e}"
+              f"   y max_abs={ey[0]:.3e} max_rel={ey[1]:.3e}")
+        for k in KS:
+            ch = chunked_scan(a, b, k)
+            cy = chunked_scan_y(a, b, C, k)
+            eh, ey = errors(ch, ref), errors(cy, ref_y)
+            del ch, cy
+            print(f"[{dtype}] chunk k={k:<3}: h max_abs={eh[0]:.3e} max_rel={eh[1]:.3e}"
+                  f"   y max_abs={ey[0]:.3e} max_rel={ey[1]:.3e}")
+        e = errors(chunked_scan(a, b, 64, mode="cumsum"), ref)
+        print(f"[{dtype}] cumsum k=64 : h max_abs={e[0]:.3e} max_rel={e[1]:.3e}")
+        del ref, ref_y
+        mx.clear_cache()
+    # stress: heavy decay (clamp active) must stay finite
+    a, b, C = make_inputs(B, L, D, N, mx.float32, dt_scale=0.3)
+    h = chunked_scan(a, b, 128)
+    print(f"\nstress dt_scale=0.3, k=128: finite={bool(mx.all(mx.isfinite(h)))}"
+          f"  max|h|={float(mx.max(mx.abs(h))):.3e}")
+    del a, b, C, h
+    mx.clear_cache()
+
+
+# --------------------------------------------------------------------- bench
+def _bench_variant(fn, a, b, C, bs, reps):
+    """Median seconds for fn(a, b, C); B is sliced when bs < B (as production does)."""
+    if bs >= a.shape[0]:
+        return bench(lambda: fn(a, b, C), reps)[0]
+    total = 0.0
+    for i in range(0, a.shape[0], bs):
+        sl = slice(i, min(i + bs, a.shape[0]))
+        as_, b_, c_ = a[sl], b[sl], (None if C is None else C[sl])
+        total += bench(lambda: fn(as_, b_, c_), reps)[0]
+    return total
+
+
+def run_bench(args):
+    shapes = [
+        ("main", 162, 300, 256, 16, (mx.float32, mx.float16)),
+        ("freq", 482, 300, 256, 16, (mx.float16,)),
+    ]
+    for name, B, L, D, N, dtypes in shapes:
+        for dtype in dtypes:
+            a, b, C = make_inputs(B, L, D, N, dtype)
+            itemsize = 2 if dtype == mx.float16 else 4
+            gb = 3 * B * L * D * N * itemsize / 1e9  # read a, read b, write h
+            # slice B so one full-sequence working tensor stays under ~400 MB
+            per_seq = L * D * N * itemsize
+            bs = min(B, max(8, int(4e8 // per_seq)))
+            print(f"\nbench {name}: B={B} L={L} D={D} N={N} dtype={dtype}"
+                  f" (batch slice bs={bs})", flush=True)
+            loop_c = mx.compile(loop_scan)
+            loop_y_c = mx.compile(loop_scan_y)
+            t_loop = _bench_variant(lambda x, y, _: loop_c(x, y), a, b, C, bs, 5)
+            t_loop_y = _bench_variant(lambda x, y, z: loop_y_c(x, y, z), a, b, C, bs, 5)
+            print(f"  loop          h: {t_loop*1e3:8.2f} ms ({gb/t_loop:4.0f} GB/s)"
+                  f"   y: {t_loop_y*1e3:8.2f} ms", flush=True)
+            del loop_c, loop_y_c
+            mx.clear_cache()
+            for k in KS:
+                t = _bench_variant(
+                    lambda x, y, _, k=k: chunked_scan(x, y, k), a, b, C, bs, 5)
+                print(f"  chunk k={k:<3}   h: {t*1e3:8.2f} ms ({gb/t:4.0f} GB/s)"
+                      f"   speedup x{t_loop/t:.2f}", flush=True)
+                _compiled.clear()
+                mx.clear_cache()
+            k = 64
+            ty = _bench_variant(
+                lambda x, y, z, k=k: chunked_scan_y(x, y, z, k), a, b, C, bs, 5)
+            print(f"  chunk k={k:<3}   y: {ty*1e3:8.2f} ms   speedup x{t_loop_y/ty:.2f}",
+                  flush=True)
+            _compiled.clear()
+            mx.clear_cache()
+            t = _bench_variant(
+                lambda x, y, _, k=k: chunked_scan(x, y, k, mode="cumsum"), a, b, C, bs, 5)
+            print(f"  cumsum k={k:<3}  h: {t*1e3:8.2f} ms   speedup x{t_loop/t:.2f}",
+                  flush=True)
+            _compiled.clear()
+            del a, b, C
+            mx.clear_cache()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("mode", nargs="?", default="all", choices=("verify", "bench", "all"))
+    args = ap.parse_args()
+    if args.mode in ("verify", "all"):
+        run_verify(args)
+    if args.mode in ("bench", "all"):
+        run_bench(args)
+
+
+if __name__ == "__main__":
+    main()
