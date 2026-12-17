@@ -14,3 +14,14 @@ models/*.mlpackage/
 *.raw
 logs_*.log
 *.mlpackage/
+# experiment artifacts (large binaries / downloaded packs)
+experiments/**/*.onnx
+experiments/**/*.safetensors
+experiments/**/*.wav
+experiments/**/*.raw
+experiments/**/*.zip
+experiments/**/*.npy
+experiments/**/*.mlpackage/
+experiments/**/ReuseKit/
+experiments/**/__pycache__/
+experiments/**/outputs/

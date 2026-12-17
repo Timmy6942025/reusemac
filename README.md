@@ -146,10 +146,10 @@ reproduce with `scripts/benchmark.py`):
 | MLX loop scan (before the Metal kernel) | 1.42 | 0.48 GB | corr 0.99999 |
 | torch MPS fp32 (fp16 scan) | 2.69 | 0.58 GB | reference |
 
-Single 4 s window at 48 kHz, cold (includes MLX graph build): MLX 21.8 s /
-torch 36.6 s, peak RSS 0.44 / 0.79 GB. A 24 s window at 48 kHz (the largest
-default configuration): 122 s, peak RSS 0.74 GB. The ~3× cost vs 16 kHz is
-the linear growth of frequency bins.
+48 kHz: RTF **0.77** per 6 s window (0.52 GB peak RSS) with the fused kernel;
+the full 10-minute sermon at 48 kHz runs in ~16 min with 50 % overlap.
+Context: the Hugging Face Space (A100) is ~0.64 per audio second on a short
+clip. Peak RSS stays ≤0.8 GB at any rate.
 
 End-to-end CLI (laptop preset, includes decode/encode, model load, and the
 2× overlap): a 10m16s 48 kHz stereo MP3 took 22 min at 16 kHz processing
