@@ -102,12 +102,17 @@ sequential nature**:
 
 What was tried, with measured results: parallel-prefix/associative scan
 (worse: O(N log N) traffic), log-space cumsum scan (fastest on paper, but
-real decays underflow → NaNs), sequence-major layout (**9× faster** than
-channel-major), `mx.compile` (~25%), fp16 scan (28%, quality-neutral),
-fusing the C-weighted readout into the scan loop (**1.6×** on that stage),
-and batching OLA windows (no gain). What would actually make it fast is a
-custom Metal selective-scan kernel (out of scope) or an architecture
-designed for ANE (not this model).
+real decays underflow → NaNs), chunked-matmul (Mamba-2/SSD-style) scan
+(numerically exact at k≤32, but **2.5–15× slower** than the compiled loop on
+MLX: more memory passes and no fused-kernel benefit), sequence-major layout
+(**9× faster** than channel-major), `mx.compile` (~25%), fp16 scan (28%,
+quality-neutral), fusing the C-weighted readout into the scan loop
+(**1.6×** on that stage), and batching OLA windows (no gain).
+
+The remaining big lever is a fused custom Metal scan: MLX 0.32.5 does expose
+`mx.fast.metal_kernel`, and an independent probe measured **6–12× over the
+eager loop** for a fused lane-scan. Our in-tree kernel implementation is
+still being validated for exactness.
 
 ### The scan layout trick (the main porting insight)
 
