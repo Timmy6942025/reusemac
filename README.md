@@ -34,9 +34,15 @@ output filename extension; sample rate is restored to the input's.
 
 | preset | processing sr | window / hop | silence skip | use when |
 |---|---|---|---|---|
-| `quality` (default) | native (≤48 k) | 6 s / 3 s | on | best fidelity; matches upstream behaviour |
-| `laptop` | 16 kHz (native if ≤24 k) | 6 s / 3 s | on | 8 GB Macs, speed over >8 kHz air |
-| `fast` | 8 kHz | 6 s / 3 s | on | max speed / oldest hardware |
+| `quality` (default) | native (≤48 k) | 24 s / 12 s | on | best fidelity; matches upstream behaviour |
+| `laptop` | 16 kHz (native if ≤24 k) | 12 s / 6 s | on | 8 GB Macs, speed over >8 kHz air |
+| `fast` | 8 kHz | 12 s / 6 s | on | max speed / oldest hardware |
+
+Window size is the main quality knob. Against a single-pass reference
+(16 kHz speech), SI-SDR was: 6 s windows **25.0 dB**, 12 s **32.7 dB**,
+24 s **37.6 dB** (30 s file; at identical runtime for 6 vs 12 s, ~15 %
+slower for 24 s at 16 kHz). A window covering the whole file is exact by
+construction. `--window`/`--hop` tune it further.
 
 `--sr`, `--window`, `--hop`, `--no-silence-skip`, `--dual` (enhance each
 channel separately instead of the default mono mixdown) override the preset.
@@ -77,6 +83,31 @@ whole files into tensors. Here instead:
    lanes) underflow `exp(cumsum)` to 0 within a few steps → NaNs. The exact
    sequential loop is both correct and fastest here.
 
+### Why is it slow? (honest accounting)
+
+The model is 9.6M params (~15 MFLOP per audio frame), yet RTF is ~1.3 at
+16 kHz. The bottleneck is not arithmetic, it's the **selective scan's
+sequential nature**:
+
+- Per 12 s window there are **120 scans** (30 blocks × {time, freq} ×
+  {forward, backward}), each with `L` sequential steps (L = T′ up to 2400 at
+  48 kHz). Each step is a small elementwise kernel.
+- On NVIDIA, `mamba_ssm` runs a whole scan in **one fused CUDA kernel** with
+  the state in registers/shared memory. There is no equivalent on Apple:
+  MLX cannot compile custom Metal kernels, so each step is a dispatch.
+- Measured: the scan runs at ~160 GB/s effective traffic on an M4 Pro
+  (near the memory-bandwidth limit), i.e. it is bandwidth-bound, not
+  launch-bound. Batching more sequences per scan flattens after 2× and then
+  degrades (measured: 52 µs/seq at B=162 → 128 µs/seq at B=2592).
+
+What was tried, with measured results: parallel-prefix/associative scan
+(worse: O(N log N) traffic), log-space cumsum scan (fastest on paper, but
+real decays underflow → NaNs), sequence-major layout (**9× faster** than
+channel-major), `mx.compile` (~25%), fp16 scan (28%, quality-neutral), and
+batching OLA windows (no gain). What would actually make it fast is a custom
+Metal selective-scan kernel (out of scope) or an architecture designed for
+ANE (not this model).
+
 ### The scan layout trick (the main porting insight)
 
 `mamba_ssm`'s CUDA kernel doesn't exist on Apple Silicon, and a naive PyTorch
@@ -107,8 +138,9 @@ reproduce with `scripts/benchmark.py`):
 | torch MPS fp32 (fp16 scan) | 2.69 | 0.58 GB | reference |
 
 Single 4 s window at 48 kHz, cold (includes MLX graph build): MLX 21.8 s /
-torch 36.6 s, peak RSS 0.44 / 0.79 GB. The ~3× cost vs 16 kHz is the linear
-growth of frequency bins.
+torch 36.6 s, peak RSS 0.44 / 0.79 GB. A 24 s window at 48 kHz (the largest
+default configuration): 122 s, peak RSS 0.74 GB. The ~3× cost vs 16 kHz is
+the linear growth of frequency bins.
 
 End-to-end CLI (laptop preset, includes decode/encode, model load, and the
 2× overlap): a 10m16s 48 kHz stereo MP3 took 22 min at 16 kHz processing

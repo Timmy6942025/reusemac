@@ -13,14 +13,13 @@ from .audio import decode_to_raw, encode_from_raw, probe, temp_raw_path
 from .chunking import plan_windows, run_ola_engine
 
 PRESETS = {
-    # default: native sample rate (matches HF Spaces behaviour), 6 s Hann
-    # windows at 50% hop, silence skipping on. Scan batch-slicing keeps RAM
-    # bounded (~0.5 GB) even at 48 kHz now.
-    "quality": dict(sr="native", window=6.0, hop=3.0, silence=True),
-    # tuned for 8 GB M-series laptops / speed: 16 kHz processing (3x cheaper
-    # than 48 kHz), same windows.
-    "laptop": dict(sr="auto", window=6.0, hop=3.0, silence=True),
-    "fast": dict(sr="8000", window=6.0, hop=3.0, silence=True),
+    # Window size is the quality knob (SI-SDR vs single-pass, 16 kHz speech):
+    # 6 s -> 25.0 dB, 12 s -> 32.7 dB, 24 s -> 37.6 dB on a 30 s file.
+    # quality: native sr (matches upstream/HF Spaces) + 24 s windows.
+    "quality": dict(sr="native", window=24.0, hop=12.0, silence=True),
+    # laptop: 8 GB-friendly / speed — 16 kHz (~3x cheaper than 48 kHz), 12 s.
+    "laptop": dict(sr="auto", window=12.0, hop=6.0, silence=True),
+    "fast": dict(sr="8000", window=12.0, hop=6.0, silence=True),
 }
 
 
