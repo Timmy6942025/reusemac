@@ -103,10 +103,11 @@ sequential nature**:
 What was tried, with measured results: parallel-prefix/associative scan
 (worse: O(N log N) traffic), log-space cumsum scan (fastest on paper, but
 real decays underflow → NaNs), sequence-major layout (**9× faster** than
-channel-major), `mx.compile` (~25%), fp16 scan (28%, quality-neutral), and
-batching OLA windows (no gain). What would actually make it fast is a custom
-Metal selective-scan kernel (out of scope) or an architecture designed for
-ANE (not this model).
+channel-major), `mx.compile` (~25%), fp16 scan (28%, quality-neutral),
+fusing the C-weighted readout into the scan loop (**1.6×** on that stage),
+and batching OLA windows (no gain). What would actually make it fast is a
+custom Metal selective-scan kernel (out of scope) or an architecture
+designed for ANE (not this model).
 
 ### The scan layout trick (the main porting insight)
 
