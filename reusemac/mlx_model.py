@@ -58,7 +58,55 @@ _SCAN_SRC = r'''
         if (n == 0) out[batch * (L * D) + l * D + (off / N)] = part;
     }
 '''
+# Fused Mamba block kernel: computes dt=softplus(dt_pre), a=exp(dt*A),
+# h=a*h+dt*B*x, fuses the C readout (simdgroup reduce), D-skip, SiLU gate.
+# Takes dt_pre/x/B/C/z ([B,L,D] or [B,L,N]) + A [D,N] + Dskip [D] instead of
+# materializing a,b in [B,L,D,N] tensors: ~60x less traffic in the scan stage.
+_BLOCK_SRC = r'''
+    uint lane = thread_position_in_grid.x;      // in [0, B*D*N)
+    if (lane >= uint(BDN)) return;
+    uint n = lane % N;
+    uint off = lane % DN;                       // d*N + n
+    uint d = off / N;
+    uint batch = lane / DN;
+    uint bx = batch * (L * D) + d;              // index base for [B,L,D] tensors
+    uint bn = batch * (L * N) + n;              // index base for [B,L,N] tensors
+    float h = 0.0f;
+    float A = float(Amat[off]);
+    float Dsk = float(Dskip[d]);
+    for (int l = 0; l < L; ++l) {
+        uint ix = bx + l * D;
+        uint in = bn + l * N;
+        float dt = float(dt_pre[ix]);
+        dt = dt > 20.0f ? dt : log(1.0f + exp(dt));
+        float a = fast::exp(dt * A);
+        h = a * h + dt * float(Bm[in]) * float(x[ix]);
+        float part = h * float(C[in]);
+        for (uint dlt = uint(N / 2); dlt > 0; dlt >>= 1) {
+            part += simd_shuffle_down(part, dlt);
+        }
+        if (n == 0) {
+            float y = part + float(x[ix]) * Dsk;
+            float zz = float(z[ix]);
+            y *= zz / (1.0f + fast::exp(-zz));
+            out[batch * (L * D) + l * D + d] = y;
+        }
+    }
+'''
 _SCAN_KERNEL = None
+_BLOCK_KERNEL = None
+
+
+def _get_block_kernel():
+    global _BLOCK_KERNEL
+    if _BLOCK_KERNEL is None:
+        mk = getattr(getattr(mx, "fast", None), "metal_kernel", None)
+        if mk is None:
+            return None
+        _BLOCK_KERNEL = mk(name="reusemac_block",
+                           input_names=["dt_pre", "x", "Bm", "C", "Amat", "Dskip", "z"],
+                           output_names=["out"], source=_BLOCK_SRC)
+    return _BLOCK_KERNEL
 
 
 def _get_scan_kernel():
@@ -184,6 +232,7 @@ class PureMamba:
         self._compiled_scan = None
         self._compiled_prep = None
         self._compiled_finish = None
+        self._compiled_prep_lite = None
 
     def prep(self, u):
         """u [B,L,64] -> dict(a,b [B,L,D,N], C [B,L,N], x_t [B,L,D], z [B,L,D])"""
@@ -261,9 +310,49 @@ class PureMamba:
             self._compiled_finish = mx.compile(self._finish_impl)
         return self._compiled_finish(y, p["x_t"], p["z"])
 
-    def __call__(self, u):
+    def prep_lite(self, u):
+        """Everything before a/b construction: x, dt_pre (pre-softplus), Bm, C, z."""
+        P, p = self.P, self.prefix
+        D = self.d_inner
+        xz = u @ P[f"{p}.in_proj.weight"]
+        x, z = xz[..., :D], xz[..., D:]
+        x = mx.pad(x, [(0, 0), (3, 0), (0, 0)])
+        x = mx.conv1d(x, P[f"{p}.conv1d.weight"], groups=D) + P[f"{p}.conv1d.bias"]
+        x = _silu(x)
+        proj = x @ P[f"{p}.x_proj.weight"]
+        dt_pre = proj[..., :self.dt_rank] @ P[f"{p}.dt_proj.weight"] + P[f"{p}.dt_proj.bias"]
+        Bm = proj[..., self.dt_rank:self.dt_rank + self.d_state]
+        C = proj[..., self.dt_rank + self.d_state:]
+        return x, dt_pre, Bm, C, z
+
+    def _prep_lite_tuple(self, u):
+        return self.prep_lite(u)
+
+    def call_block(self, u):
+        """Whole Mamba core in the fused Metal kernel when available."""
+        k = _get_block_kernel()
+        if k is not None and _scan_kernel_supported(self.d_state):
+            if self._compiled_prep_lite is None:
+                self._compiled_prep_lite = mx.compile(self._prep_lite_tuple)
+            x, dt_pre, Bm, C, z = self._compiled_prep_lite(u)
+            D = self.d_inner
+            y = k(
+                inputs=[dt_pre, x, Bm, C, self.P[f"{self.prefix}.A_log"],
+                        self.P[f"{self.prefix}.D"], z],
+                template=[("T", x.dtype), ("L", x.shape[1]), ("D", D),
+                          ("N", self.d_state), ("DN", D * self.d_state),
+                          ("BDN", x.shape[0] * D * self.d_state)],
+                grid=(x.shape[0] * D * self.d_state, 1, 1),
+                threadgroup=(min(256, x.shape[0] * D * self.d_state), 1, 1),
+                output_shapes=[(x.shape[0], x.shape[1], D)],
+                output_dtypes=[mx.float32],
+            )[0]
+            return y @ self.P[f"{self.prefix}.out_proj.weight"]
         p = self.prep(u)
         return self.finish(p, self.scan_y(p["a"], p["b"], p["C"]))
+
+    def __call__(self, u):
+        return self.call_block(u)
 
 
 class MambaBlock:
@@ -286,12 +375,10 @@ class MambaBlock:
             slices = [x[i:i + bs] for i in range(0, Bsz, bs)]
         outs = []
         for xs in slices:
-            pf = self.fwd.prep_c(xs)
+            # Two launches beat one launch + a full concat copy of a/b/C.
+            out_fw = self.fwd.call_block(xs) + xs
             xb = mx.flip(xs, axis=1)
-            pb = self.bwd.prep_c(xb)
-            # Two kernel launches beat one launch + a full concat copy of a/b/C.
-            out_fw = self.fwd.finish(pf, self.fwd.scan_y(pf["a"], pf["b"], pf["C"])) + xs
-            out_bw = mx.flip(self.bwd.finish(pb, self.bwd.scan_y(pb["a"], pb["b"], pb["C"])) + xb, axis=1)
+            out_bw = mx.flip(self.bwd.call_block(xb) + xb, axis=1)
             out = mx.concatenate([out_fw, out_bw], axis=-1) @ self.P[f"{self.prefix}.output_proj.weight"] + self.P[f"{self.prefix}.output_proj.bias"]
             mu = mx.mean(out, axis=-1, keepdims=True)
             var = mx.mean((out - mu) ** 2, axis=-1, keepdims=True)

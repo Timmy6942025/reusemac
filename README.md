@@ -142,7 +142,7 @@ reproduce with `scripts/benchmark.py`):
 
 | backend | RTF (6 s window, 16 kHz) | peak RSS | vs fp32 torch ref |
 |---|---|---|---|
-| MLX + fused Metal scan, compiled prep/finish (default) | **0.36** | 0.43 GB | corr 0.99998 |
+| MLX + fused Metal block kernel (default) | **0.25** | 0.42 GB | corr 0.99998 |
 | MLX loop scan (before the Metal kernel) | 1.42 | 0.48 GB | corr 0.99999 |
 | torch MPS fp32 (fp16 scan) | 2.69 | 0.58 GB | reference |
 
