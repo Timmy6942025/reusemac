@@ -36,18 +36,14 @@ def enhance(wav_np, sr):
         out = mag_phase_istft(amp, ph, sr, length=t.shape[1])
     return out[0].cpu().numpy()
 
-for target_sr, label in [(None, "native"), (16000, "16k")]:
-    w, s = y, sr
-    if target_sr and sr != target_sr:
-        import torchaudio
-    t0 = time.time()
-    out = enhance(w, s) if target_sr is None else None
-    if target_sr is None:
-        print(f"[{label}] sr={s} out={out.shape} rms={np.sqrt((out**2).mean()):.4f} "
-              f"peak={np.abs(out).max():.3f} nan={np.isnan(out).any()} time={time.time()-t0:.2f}s")
+from scipy.signal import resample_poly
+
+t0 = time.time()
+out = enhance(y, sr)
+print(f"[native] sr={sr} out={out.shape} rms={np.sqrt((out**2).mean()):.4f} "
+      f"peak={np.abs(out).max():.3f} nan={np.isnan(out).any()} time={time.time()-t0:.2f}s")
 
 # synthetic SNR test @16k: sample as pseudo-clean + white noise
-from scipy.signal import resample_poly
 clean16 = resample_poly(y, 16000, sr).astype(np.float32)
 rng = np.random.default_rng(0)
 noise = rng.standard_normal(len(clean16)).astype(np.float32)

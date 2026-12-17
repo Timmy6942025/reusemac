@@ -66,6 +66,7 @@ def cmd_enhance(args) -> int:
     t0 = time.time()
     raw_in = temp_raw_path("in")
     raw_out = temp_raw_path("out")
+    col_temps: list[str] = []
     try:
         _, env, n_frames = decode_to_raw(args.input, raw_in, target_sr, channels=nch)
         if n_frames == 0:
@@ -98,8 +99,9 @@ def cmd_enhance(args) -> int:
             out = np.memmap(raw_out, dtype=np.float32, mode="w+", shape=inp.shape)
             for c in range(nch):
                 col_in = np.array(inp[:, c], dtype=np.float32)
-                col_out = np.memmap(temp_raw_path(f"out_c{c}"), dtype=np.float32,
-                                    mode="w+", shape=n_frames)
+                col_tmp = temp_raw_path(f"out_c{c}")
+                col_temps.append(col_tmp)
+                col_out = np.memmap(col_tmp, dtype=np.float32, mode="w+", shape=n_frames)
                 run_ola_engine(col_in, col_out, target_sr, windows, enhancer, progress)
                 out[:, c] = col_out
                 del col_out
@@ -123,7 +125,7 @@ def cmd_enhance(args) -> int:
                   f"backend={args.backend}", file=sys.stderr)
         return 0
     finally:
-        for p in (raw_in, raw_out):
+        for p in (raw_in, raw_out, *col_temps):
             try:
                 os.unlink(p)
             except OSError:
@@ -143,7 +145,6 @@ def main(argv=None) -> int:
     e.add_argument("--chunk", type=float, default=None, help="window seconds (alias --window)")
     e.add_argument("--window", type=float, default=None, help="window seconds")
     e.add_argument("--hop", type=float, default=None, help="hop seconds between windows (default window/2)")
-    e.add_argument("--ctx", type=float, default=None, help="deprecated; overlap-add uses hop=window/2")
     e.add_argument("--dual", action="store_true", help="process each channel separately (keep channel count)")
     e.add_argument("--no-silence-skip", action="store_true")
     e.add_argument("--device", default="auto", help="torch backend: auto|mps|cpu")

@@ -17,10 +17,9 @@ t = torch.tensor(w[None, :])
 mag_t, pha_t = mag_phase_stft(t, 16000)
 print("stft mag maxdiff:", np.abs(mag_n - mag_t[0].numpy()).max(),
       "pha maxdiff:", np.abs(pha_n - pha_t[0].numpy()).max())
-rec = mag_phase_istft_np(np.expm1(np.maximum(mag_n, 0)) * 0 + mag_n, pha_n, 16000, length=len(w))
-# (istft_np expects compressed mag like torch path: pass mag_n through its expm1(relu))
-rec2 = mag_phase_istft_np(mag_n, pha_n, 16000, length=len(w))
-print("numpy stft->istft corr:", np.corrcoef(rec2, w)[0, 1])
+# istft_np expects compressed magnitude (it applies expm1(relu) itself)
+rec = mag_phase_istft_np(mag_n, pha_n, 16000, length=len(w))
+print("numpy stft->istft corr:", np.corrcoef(rec, w)[0, 1])
 
 te = TorchEnhancer(scan_dtype="fp32")
 t0 = time.time(); out_t = te(w, 16000); print(f"torch 2s: {time.time()-t0:.2f}s")

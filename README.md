@@ -10,8 +10,8 @@ SEMamba network: dense-conv encoder → 30× bidirectional Time–Frequency Mamb
 blocks → magnitude/phase decoders. It ships as CUDA-only (`mamba_ssm` fused
 kernel, Linux/NVIDIA in the model card). This repo reimplements the Mamba
 selective scan in pure tensor ops so it runs on Macs, and adds a streaming
-chunking engine the upstream repo only sketches (their `inference_chunk.sh`
-loads the whole file and Hann-overlaps 5 s windows).
+Hann overlap-add engine the upstream repo only sketches (their
+`inference_chunk.sh` still loads the whole file into RAM).
 
 ## Quick start
 
@@ -20,8 +20,8 @@ python3.11 -m venv .venv
 .venv/bin/pip install -e ".[mlx]"     # MLX backend (recommended)
 # or: .venv/bin/pip install -e ".[torch]"   # PyTorch/MPS backend
 
-.venv/bin/python -m reusemac enhance "input.mp3" "output.wav"          # MLX, laptop preset
-.venv/bin/python -m reusemac enhance in.wav out.flac --preset quality  # native sr, bigger chunks
+.venv/bin/python -m reusemac enhance "input.mp3" "output.wav"            # native sr (default)
+.venv/bin/python -m reusemac enhance "input.mp3" out.wav --preset laptop # 16 kHz, faster
 ```
 
 Weights (~38 MB) download automatically from Hugging Face on first run
@@ -32,13 +32,13 @@ output filename extension; sample rate is restored to the input's.
 
 ### Presets
 
-| preset | processing sr | core+context | silence skip | use when |
+| preset | processing sr | window / hop | silence skip | use when |
 |---|---|---|---|---|
-| `laptop` (default) | 16 kHz (native if ≤24 k) | 4 s + 1 s/side | on | 8 GB Macs, voice/podcast/speeches |
-| `quality` | native (≤48 k) | 6 s + 1.5 s/side | on | best fidelity, powerful Macs |
-| `fast` | 8 kHz | 4 s + 1 s/side | on | max speed / oldest hardware |
+| `quality` (default) | native (≤48 k) | 6 s / 3 s | on | best fidelity; matches upstream behaviour |
+| `laptop` | 16 kHz (native if ≤24 k) | 6 s / 3 s | on | 8 GB Macs, speed over >8 kHz air |
+| `fast` | 8 kHz | 6 s / 3 s | on | max speed / oldest hardware |
 
-`--sr`, `--chunk`, `--ctx`, `--no-silence-skip`, `--dual` (enhance each
+`--sr`, `--window`, `--hop`, `--no-silence-skip`, `--dual` (enhance each
 channel separately instead of the default mono mixdown) override the preset.
 
 ## Why this fits in 8 GB (and handles any length)
@@ -48,32 +48,43 @@ upstream inference is activations over *long sequences* — and upstream loads
 whole files into tensors. Here instead:
 
 - **Streaming IO.** ffmpeg decodes to a float32 temp file on disk; the engine
-  memory-maps it and processes chunk by chunk. Peak RAM depends only on the
-  chunk window (≈6 s), never on file duration. Measured peak RSS ≈0.5 GB.
-- **Chunk + context.** The model was trained on <10 s clips, so we feed it at
-  most ~6–9 s windows: `core + 2×context`. Only the core is kept; a 30 ms
-  raised-cosine blend at each boundary hides seams.
-- **Silence-aware cuts & skip.** Chunk boundaries are moved to nearby RMS
-  minima (never mid-phoneme), and near-silent cores (< −55 dBFS) bypass the
-  model entirely — real recordings are 20–50% pauses, so this is often the
-  biggest speedup of all.
+  memory-maps it and processes window by window. Peak RAM depends only on the
+  window (6 s), never on file duration. Measured peak RSS ≈0.5 GB at 16 kHz
+  and ≤0.8 GB even at 48 kHz.
+- **Hann overlap-add.** 50 %-overlapping 6 s windows are accumulated with a
+  Hann weight and divided by the window sum, so output is a smooth weighted
+  average of neighbouring model outputs (same idea as upstream's chunk
+  script, but bounded-memory). The model was trained on <10 s clips, so a
+  window never exceeds its comfort zone.
+- **Silence skip.** Windows entirely below −55 dBFS RMS bypass the model
+  (they contribute ≈silence anyway) — real recordings are 20–50 % pauses.
+- **Batch-sliced scans.** The selective-scan tensors are processed in batch
+  slices with a fixed memory budget, so even the 48 kHz frequency-direction
+  scan (batch = time frames) stays bounded. This is what makes native-rate
+  processing fit in 8 GB.
 - **fp16 scan tensors.** The selective-scan state can run in fp16 with no
   measurable output change (corr 1.000000 vs fp32), halving scan traffic.
 
+### Two correctness notes from development
+
+1. **Downmix level matters.** ffmpeg's `-ac 1` stereo downmix is
+   power-normalized (×1.41 for stereo), while torchaudio/model training data
+   use a plain mean. Because the model is not gain-invariant (log1p input
+   compression), decoding with ffmpeg's downmix shifts the operating point and
+   audibly changes the result. We decode at source channel count and mean-mix.
+2. **The log-space cumsum scan is a trap.** It is the fastest scan
+   formulation on paper, but real `dt·A` decays (down to −34/step on some
+   lanes) underflow `exp(cumsum)` to 0 within a few steps → NaNs. The exact
+   sequential loop is both correct and fastest here.
+
 ### The scan layout trick (the main porting insight)
 
-`mamba_ssm`'s CUDA kernel doesn't exist on Apple Silicon. A naive PyTorch
-reimplementation (the "reference" selective scan, or the parallel-prefix /
-associative scan) is 10–40× slower than realtime here. Two findings matter:
-
-1. **Layout beats algorithm.** Running the *sequential* recurrence in
-   sequence-major `[B, L, D, N]` layout — each step reads one contiguous
-   block — is ~9× faster than the parallel scan in `[B, D, N, L]` layout,
-   where each step strides by L between threads. Exact same math.
-2. **The log-space cumsum scan is a trap.** It's the fastest formulation on
-   paper, but real `dt·A` decays (down to −34/step on some lanes) underflow
-   `exp(cumsum)` to 0 within a few steps → NaNs. The exact sequential loop
-   in the right layout wins everywhere, so that's what ships.
+`mamba_ssm`'s CUDA kernel doesn't exist on Apple Silicon, and a naive PyTorch
+reimplementation (parallel-prefix/associative scan) is 10–40× slower than
+realtime. Running the *sequential* recurrence in sequence-major
+`[B, L, D, N]` layout — each step reads one contiguous block — is ~9× faster
+than the parallel scan in `[B, D, N, L]` layout, where each step strides by L
+between threads. Exact same math, no numerical compromise.
 
 ## Backends
 
@@ -81,7 +92,7 @@ associative scan) is 10–40× slower than realtime here. Two findings matter:
 |---|---|---|
 | **MLX** (`--backend mlx`, default) | ✅ primary, verified vs torch (corr 0.99999) | NHWC port, manual InstanceNorm/PReLU, batched fwd+bwd loop scan. fp32 weights + fp16 scan by default; fp16 weights also verified safe in MLX. |
 | **PyTorch/MPS** (`--backend torch`) | ✅ reference | Pure-torch Mamba with identical parameter names — loads the HF checkpoint `strict=True`. No CUDA anywhere. ~2× slower than MLX here. |
-| **Core ML** (`--backend coreml`) | ⚠️ experimental exporter | `scripts/export_coreml.py` builds a fixed-shape `.mlpackage` (one per sr/window). Conversion of the 120-scan graph is *slow* (tens of minutes) — see note below. |
+| **Core ML** (`--backend coreml`) | ⚠️ experimental exporter | `scripts/export_coreml.py` builds a fixed-shape `.mlpackage` (one per sr/window). Conversion of the 120-scan graph is *slow* (tens of minutes) and CPU-heavy. |
 | **Apple Neural Engine** | ❌ not directly usable | ANE placement is decided by CoreML per-op. The selective scan is a data-dependent recurrence — precisely what ANE's static dataflow can't run; CoreML will keep scans on GPU/CPU and may place only encoder/decoder convs on ANE. We set `compute_units=ALL` in the exporter so eligible ops *can* go to ANE, but ANE residency for this architecture is inherently partial. MLX-on-GPU is faster in practice. |
 
 ## Performance (measured on this machine: M4 Pro, 24 GB)
@@ -95,16 +106,21 @@ reproduce with `scripts/benchmark.py`):
 | MLX fp16 weights/scan | ~1.25 (2 s window) | ~0.5 GB | corr 0.99999 |
 | torch MPS fp32 (fp16 scan) | 2.69 | 0.58 GB | reference |
 
+Single 4 s window at 48 kHz, cold (includes MLX graph build): MLX 21.8 s /
+torch 36.6 s, peak RSS 0.44 / 0.79 GB. The ~3× cost vs 16 kHz is the linear
+growth of frequency bins.
+
 End-to-end CLI (laptop preset, includes decode/encode, model load, and the
-1.5× context overhead): ~RTF 2 on the 60 s test slice of a real sermon MP3;
-a 10m16s 48 kHz stereo MP3 takes roughly 15–20 min total.
+2× overlap): a 10m16s 48 kHz stereo MP3 took 22 min at 16 kHz processing
+(RTF 2.14) with the earlier engine; the default native-rate preset is
+correspondingly slower. Use `--preset laptop` for long files.
 
 **8 GB expectations (extrapolation, not measured):** an M1/M2 with 8 GB has
 ~¼ the GPU throughput/bandwidth of an M4 Pro, so expect laptop-preset RTF
 ≈3–5 at 16 kHz (≈2× better again with `--preset fast` at 8 kHz, plus
 silence-skip savings on real files). Memory is *not* the constraint:
-peak RSS stays ≈0.5 GB regardless of chip or file length; thermals and
-wall-clock are. Everything is offline/batched — no realtime claim.
+peak RSS stays well under 1 GB regardless of chip or file length; thermals
+and wall-clock are. Everything is offline/batched — no realtime claim.
 
 Quality spot-check: a 5 dB-SNR white-noise corruption of speech measured
 5.0 dB → **17.6 dB** SNR after enhancement (reference = model-enhanced
@@ -115,8 +131,8 @@ speech; white noise at 5 dB is far harsher than typical mic noise).
 The model is sample-rate-independent by construction (STFT scaled from the
 8 kHz training base; frame rate is 200 fps at every sr). Processing at
 48 kHz costs ~3× the 16 kHz compute (frequency bins scale linearly) and
-preserves >8 kHz content; 16 kHz processing + resampling back is the laptop
-default and loses only >8 kHz air. `--preset quality` keeps native sr.
+preserves >8 kHz content; 16 kHz processing + resampling back loses only
+>8 kHz air and is ~3× faster (`--preset laptop`).
 
 ## Limitations
 
@@ -137,19 +153,27 @@ reusemac/
   mlx_model.py       MLX NHWC port + weight conversion
   backends_torch.py / backends_mlx.py / backends_coreml.py
   stft.py            sr-scaled STFT/iSTFT (torch + numpy)
-  chunking.py        silence-aware segment planning + streaming engine
-  audio.py           ffmpeg streaming decode/encode, RMS envelope
+  chunking.py        window planning + streaming Hann overlap-add engine
+  audio.py           ffmpeg streaming decode/encode (mean downmix), RMS envelope
   cli.py             `reusemac enhance ...`
 scripts/
   export_coreml.py   torch -> .mlpackage (experimental, slow)
   benchmark.py       per-backend RTF/RSS
-  smoke_torch.py / test_mlx_vs_torch.py / bench_scan*.py   experiments & verification
-tests/               pytest smoke tests (scan equivalence, chunk planning)
-weights/             model.safetensors + config.json (downloaded)
+  test_mlx_vs_torch.py / bench_scan*.py / profile_model.py   experiments & verification
+tests/               pytest (OLA identity, window planning, scan equivalence)
+.github/workflows/   CI (macOS, pytest)
+weights/             model.safetensors + config.json (downloaded, gitignored)
+```
+
+Note: `scripts/` that read `testdata/mic_test2.wav` expect the upstream sample:
+
+```bash
+huggingface-cli download nvidia/NVIDIA-NemotronLabs-RE-USE noisy_audio/mic_test2.wav --local-dir testdata
 ```
 
 ## License / attribution
 
-Model weights: NVIDIA OpenMDW-1.1 (see upstream model card). Architecture code
-adapted from NVIDIA's SEMamba files in the HF repo. This port is for
-personal/research use; check upstream terms for commercial deployment.
+Code: MIT (see LICENSE). Model weights: NVIDIA OpenMDW-1.1 (see upstream
+model card) — weights are not included in this repo and are downloaded
+separately. Architecture code adapted from NVIDIA's SEMamba files in the HF
+repo. Check upstream terms for commercial deployment.
