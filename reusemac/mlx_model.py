@@ -368,7 +368,9 @@ class MambaBlock:
         Bsz, L = x.shape[0], x.shape[1]
         itemsize = 2 if self.fwd.scan_dtype == mx.float16 else 4
         per_seq = max(1, 2 * L * self.fwd.d_inner * self.fwd.d_state * itemsize)
-        bs = max(8, min(Bsz, (256 * 1024 * 1024) // per_seq))
+        import os
+        budget_mb = int(os.environ.get("REUSEMAC_SCAN_BUDGET_MB", "256"))
+        bs = max(8, min(Bsz, (budget_mb * 1024 * 1024) // per_seq))
         if bs >= Bsz:
             slices = [x]
         else:
