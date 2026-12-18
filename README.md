@@ -44,8 +44,10 @@ Window size is the main quality knob. Against a single-pass reference
 slower for 24 s at 16 kHz). A window covering the whole file is exact by
 construction. `--window`/`--hop` tune it further.
 
-`--sr`, `--window`, `--hop`, `--no-silence-skip`, `--dual` (enhance each
-channel separately instead of the default mono mixdown) override the preset.
+`--sr`, `--window`, `--hop`, `--no-silence-skip` override the preset.
+Stereo input is processed per channel by default (matching upstream); pass
+`--mono` to force a mean mixdown. Clips shorter than the window are processed
+in a single exact pass (no overlap averaging), like the upstream demo.
 
 ## Why this fits in 8 GB (and handles any length)
 
@@ -166,6 +168,15 @@ and wall-clock are. Everything is offline/batched — no realtime claim.
 Quality spot-check: a 5 dB-SNR white-noise corruption of speech measured
 5.0 dB → **17.6 dB** SNR after enhancement (reference = model-enhanced
 speech; white noise at 5 dB is far harsher than typical mic noise).
+
+### Port fidelity (independent check)
+
+Against NVIDIA's official ONNX export of the same checkpoint
+(`trishtan/re-use-onnx`), on an identical 5 s STFT input: magnitude SI-SDR
+**110 dB**, phase correlation **1.000000**, reconstructed-waveform SI-SDR
+**100 dB**. The MLX port is numerically faithful; remaining differences
+from the HF Space come from chunking and processing sample rate, not the
+model. (`experiments/onnx_ref/compare_onnx.py`)
 
 ## Sample-rate policy
 
