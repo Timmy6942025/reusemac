@@ -107,7 +107,8 @@ sequences with whole files loaded into tensors. Here instead:
   and divided by the window sum (upstream's chunk script idea, bounded memory).
 - **Silence skip** — windows entirely below −55 dBFS bypass the model.
 - **Batch-sliced scans** (`REUSEMAC_SCAN_BUDGET_MB`, default 256) keep the
-  48 kHz frequency-direction scan bounded; raise it on big machines for speed.
+  48 kHz frequency-direction scan bounded. Raising the budget was measured
+  *slower* (RTF 0.79 vs 0.68), so the default stands.
 - **fp16 scan tensors** — no measurable quality change, half the traffic.
 
 Two correctness notes from development:
