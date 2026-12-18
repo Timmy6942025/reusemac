@@ -24,6 +24,30 @@ def test_plan_windows_covers_and_bounds():
     assert hops == {int(3.0 * sr)}
 
 
+def test_plan_windows_single_window_for_short_clip():
+    sr = 16000
+    n = sr * 5  # shorter than the 6 s window
+    env = np.full(n // 1600 + 1, 0.1)
+    segs = plan_windows(env, sr, n, window_s=6.0, hop_s=3.0)
+    assert len(segs) == 1 and segs[0].start == 0 and segs[0].end == n
+
+
+def test_ola_single_window_flat_weight(tmp_path):
+    """A clip shorter than the window must come out exactly (no Hann edges)."""
+    sr = 16000
+    n = sr * 5
+    rng = np.random.default_rng(1)
+    x = (rng.standard_normal(n).astype(np.float32) * 0.1)
+    inp = np.memmap(tmp_path / "in.raw", dtype=np.float32, mode="w+", shape=n)
+    inp[:] = x
+    inp.flush()
+    out = np.memmap(tmp_path / "out.raw", dtype=np.float32, mode="w+", shape=n)
+    env = np.full(n // 1600 + 1, 0.1)
+    windows = plan_windows(env, sr, n, window_s=6.0, hop_s=3.0)
+    run_ola_engine(inp, out, sr, windows, lambda chunk, _sr: chunk)
+    assert np.abs(np.asarray(out) - x).max() < 1e-6
+
+
 def test_plan_windows_silence_skip():
     sr = 16000
     n = sr * 20
