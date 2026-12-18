@@ -384,7 +384,8 @@ class MambaBlock:
             var = mx.mean((out - mu) ** 2, axis=-1, keepdims=True)
             out = (out - mu) / mx.sqrt(var + 1e-5)
             out = out * self.P[f"{self.prefix}.norm.weight"] + self.P[f"{self.prefix}.norm.bias"]
-            mx.eval(out)
+            if len(slices) > 1:
+                mx.eval(out)  # free intermediates between memory-bounded slices
             outs.append(out)
         return outs[0] if len(outs) == 1 else mx.concatenate(outs, axis=0)
 

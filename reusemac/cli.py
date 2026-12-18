@@ -59,7 +59,14 @@ def cmd_enhance(args) -> int:
 
     info = probe(args.input)
     target_sr = _resolve_sr(str(preset["sr"]), info.sample_rate)
-    dual = bool(args.dual and info.channels > 1)
+    # Upstream/HF-Space behaviour for stereo input is per-channel processing
+    # (channels become a batch). --mono forces a mean mixdown instead.
+    if args.mono:
+        dual = False
+    elif args.dual:
+        dual = info.channels > 1
+    else:
+        dual = info.channels > 1
     nch = info.channels if dual else 1
 
     t0 = time.time()
@@ -88,7 +95,15 @@ def cmd_enhance(args) -> int:
         if args.backend == "coreml" and hasattr(enhancer, "set_sr"):
             enhancer.set_sr(target_sr)
 
+        progress_path = args.output + ".progress"
+
         def progress(frac: float):
+            # visible in Finder while a long run is in flight
+            try:
+                with open(progress_path, "w") as fh:
+                    fh.write(f"{frac*100:.1f}%\n")
+            except OSError:
+                pass
             if args.verbose:
                 print(f"\r  {frac*100:5.1f}%", end="", file=sys.stderr, flush=True)
 
@@ -124,7 +139,7 @@ def cmd_enhance(args) -> int:
                   f"backend={args.backend}", file=sys.stderr)
         return 0
     finally:
-        for p in (raw_in, raw_out, *col_temps):
+        for p in (raw_in, raw_out, *col_temps, args.output + ".progress"):
             try:
                 os.unlink(p)
             except OSError:
@@ -144,7 +159,9 @@ def main(argv=None) -> int:
     e.add_argument("--chunk", type=float, default=None, help="window seconds (alias --window)")
     e.add_argument("--window", type=float, default=None, help="window seconds")
     e.add_argument("--hop", type=float, default=None, help="hop seconds between windows (default window/2)")
-    e.add_argument("--dual", action="store_true", help="process each channel separately (keep channel count)")
+    e.add_argument("--dual", action="store_true",
+                   help="process each channel separately (default for stereo input, matching upstream)")
+    e.add_argument("--mono", action="store_true", help="force mean mixdown to mono instead of per-channel")
     e.add_argument("--no-silence-skip", action="store_true")
     e.add_argument("--device", default="auto", help="torch backend: auto|mps|cpu")
     e.add_argument("--scan-dtype", dest="scan_dtype", choices=["fp32", "fp16"], default="fp16",
