@@ -25,3 +25,4 @@ experiments/**/*.mlpackage/
 experiments/**/ReuseKit/
 experiments/**/__pycache__/
 experiments/**/outputs/
+*.progress
