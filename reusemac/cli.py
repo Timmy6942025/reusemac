@@ -116,7 +116,8 @@ def cmd_enhance(args) -> int:
                 col_tmp = temp_raw_path(f"out_c{c}")
                 col_temps.append(col_tmp)
                 col_out = np.memmap(col_tmp, dtype=np.float32, mode="w+", shape=n_frames)
-                run_ola_engine(col_in, col_out, target_sr, windows, enhancer, progress)
+                run_ola_engine(col_in, col_out, target_sr, windows, enhancer,
+                               lambda frac, c=c: progress((c + frac) / nch))
                 out[:, c] = col_out
                 del col_out
             out.flush()
