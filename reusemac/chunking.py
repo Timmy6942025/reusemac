@@ -38,6 +38,14 @@ def plan_windows(env_rms: np.ndarray, sr: int, n_samples: int,
     env_per_frame = max(1, int(round(env_frame_s * sr)))
     thr = 10 ** (silence_dbfs / 20.0)
     windows: list[Window] = []
+    if n_samples <= W:
+        # The whole file fits in one window: process it exactly once, like the
+        # upstream HF Space does for short clips (no redundant head/tail
+        # windows, no averaging). Weighting is handled by the engine.
+        skip = False
+        if len(env_rms) and n_samples > 0:
+            skip = float(np.max(env_rms)) < thr
+        return [Window(0, n_samples, skip)]
     s = -(W // 2)
     while s < n_samples:
         a, b = max(s, 0), min(s + W, n_samples)
@@ -60,7 +68,12 @@ def run_ola_engine(inp, out: np.memmap, sr: int, windows: list[Window],
     """
     n = len(out)
     W = windows[0].end - windows[0].start if windows else 0
-    hann_full = np.hanning(W).astype(np.float32) if W > 1 else np.ones(1, dtype=np.float32)
+    if len(windows) == 1 and windows[0].start <= 0 and windows[0].end >= n:
+        # Single window covers the whole file: no blending needed, flat weight
+        # (a Hann would zero the output at both edges).
+        hann_full = np.ones(W, dtype=np.float32)
+    else:
+        hann_full = np.hanning(W).astype(np.float32) if W > 1 else np.ones(1, dtype=np.float32)
     fd, wsum_path = tempfile.mkstemp(prefix="reusemac_wsum_", suffix=".raw")
     os.close(fd)
     wsum = np.memmap(wsum_path, dtype=np.float32, mode="w+", shape=n)
