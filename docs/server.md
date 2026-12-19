@@ -77,6 +77,7 @@ one model pass (highest quality, no chunk seams).
 | batching windows | **no gain**: 693/722/919 ms per window at batch 1/2/4 (state-bound, GPU saturated at batch 1) |
 | 60 s windows on L40S (48 GB) | **OOM** at 48 kHz (Mamba intermediates at T′=3000); 30 s fits |
 | manual CUDA graph capture | **worse**: 4.45 s vs 2.18 s eager per 30 s window (2× slower) |
+| Triton channel-blocked scan | correct (3.8e-06) but **slower**: 17.4/17.7 ms vs mamba_ssm ~13.5 ms per scan at both real shapes (same memory traffic; the CUDA kernel is already bandwidth-limited) |
 
 The remaining structural idea is converting Mamba-1 to the Mamba-2/SSD
 (matmul/tensor-core) form, which requires weight conversion + short

@@ -39,6 +39,7 @@ image = (
     .pip_install("transformers==4.44.2")
     .run_commands('python -c "import causal_conv1d, mamba_ssm; print(\'mamba ok\', mamba_ssm.__version__)"')
     .add_local_python_source("reusemac")
+    .add_local_file("experiments/triton_scan/triton_scan.py", remote_path="/root/triton_scan.py")
     .add_local_file("weights/model.safetensors", remote_path="/root/weights/model.safetensors")
     .add_local_file("weights/config.json", remote_path="/root/weights/config.json")
 )
@@ -86,6 +87,41 @@ class Enhance:
         finally:
             import shutil
             shutil.rmtree(d, ignore_errors=True)
+
+
+@app.function(image=image, gpu="L40S", timeout=900)
+def probe_triton() -> None:
+    """Triton channel-blocked scan vs reference loop at the real shapes."""
+    import sys
+    import time
+
+    import torch
+
+    sys.path.insert(0, "/root")
+    import triton_scan as ts
+
+    torch.manual_seed(0)
+    for (B, L, D, N) in [(2, 100, 256, 16), (481, 1500, 256, 16), (1500, 481, 256, 16)]:
+        a = torch.rand(B, L, D, N, device="cuda", dtype=torch.float16) * 0.9 + 0.05
+        b = torch.randn(B, L, D, N, device="cuda", dtype=torch.float16)
+        C = torch.randn(B, L, N, device="cuda")
+        err = float("nan")
+        if B * L <= 100_000:
+            ref = ts.loop_scan(a, b, C)
+            out = ts.triton_scan(a, b, C)
+            err = (out - ref).abs().max().item()
+            del ref, out
+        for _ in range(3):
+            ts.triton_scan(a, b, C)
+        torch.cuda.synchronize()
+        t0 = time.time()
+        for _ in range(10):
+            ts.triton_scan(a, b, C)
+        torch.cuda.synchronize()
+        tt = (time.time() - t0) / 10 * 1000
+        print(f"B={B} L={L} D={D}: triton {tt:.2f} ms  err vs loop {err:.2e}", flush=True)
+        del a, b, C
+        torch.cuda.empty_cache()
 
 
 @app.local_entrypoint()
