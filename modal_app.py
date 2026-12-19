@@ -48,12 +48,10 @@ image = (
 class Enhance:
     """One enhancer per warm container; weights load once in @modal.enter."""
 
-    amp: str = modal.parameter(default="bf16")
-
     @modal.enter()
     def load(self):
         from reusemac.backends_cuda import CudaEnhancer
-        self.enh = CudaEnhancer(weights_dir="/root/weights", amp=self.amp)
+        self.enh = CudaEnhancer(weights_dir="/root/weights", amp="bf16")
 
     @modal.method()
     def run(self, audio: bytes, suffix: str, sr: int, window: float, hop: float,
@@ -124,6 +122,7 @@ def probe_stages() -> None:
     """Where does one 30 s @ 48 kHz window spend its time?"""
     import time
 
+    import numpy as np
     import torch
 
     from reusemac.backends_cuda import CudaEnhancer
@@ -145,7 +144,9 @@ def probe_stages() -> None:
         sync()
         return (time.time() - t0) / n
 
-    with torch.no_grad():
+    from contextlib import nullcontext
+    ac = lambda: torch.autocast("cuda", dtype=torch.bfloat16)
+    with torch.no_grad(), ac():
         t_stft = tm(lambda: mag_phase_stft(t, 48000))
         mag, pha = mag_phase_stft(t, 48000)
         x = torch.stack([mag, pha], dim=1).permute(0, 1, 3, 2)
@@ -163,13 +164,18 @@ def probe_stages() -> None:
 
         t_dec = tm(dec)
         amp, ph = dec()
-        t_istft = tm(lambda: mag_phase_istft(amp, ph, 48000, length=t.shape[1]))
+    with torch.no_grad():
+        t_istft = tm(lambda: mag_phase_istft(amp.float(), ph.float(), 48000, length=t.shape[1]))
+    with torch.no_grad():
+        t_e2e = tm(lambda: enh((np.random.randn(48000 * 30) * 0.1).astype(np.float32), 48000), n=2)
+    with torch.no_grad(), ac():
         blk = m.TSMamba[0]
         b, c, tt, ff = xe.size()
         xt = xe.permute(0, 3, 2, 1).contiguous().view(b * ff, tt, c)
         t_time = tm(lambda: blk.time_mamba(xt))
         xf = xe.permute(0, 2, 1, 3).reshape(b * tt, ff, c)
         t_freq = tm(lambda: blk.freq_mamba(xf))
+    print(f"end-to-end 30 s window: {t_e2e:.2f} s", flush=True)
     total = t_stft + t_enc + t_blocks + t_dec + t_istft
     print(f"stft(cpu->gpu) {t_stft*1000:7.0f} ms", flush=True)
     print(f"encoder       {t_enc*1000:7.0f} ms", flush=True)

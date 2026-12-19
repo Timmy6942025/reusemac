@@ -63,7 +63,12 @@ class CudaEnhancer:
         from safetensors.torch import load_file
         model.load_state_dict(load_file(str(wd / "model.safetensors")), strict=True)
         self.device = torch.device("cuda")
+        if torch.cuda.is_available():
+            torch.backends.cudnn.benchmark = True
         self.model = model.to(self.device).eval()
+        # conv-heavy stages only (the Mamba path is channel-first by design)
+        for mod in (self.model.dense_encoder, self.model.mask_decoder, self.model.phase_decoder):
+            mod.to(memory_format=torch.channels_last)
         self.n_chunks = 0
         self.seconds_done = 0.0
 

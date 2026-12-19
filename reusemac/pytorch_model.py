@@ -290,8 +290,9 @@ class SPConvTranspose2d(nn.Module):
         x = self.pad1(x)
         out = self.conv(x)
         bs, nch, H, W = out.shape
-        out = out.view(bs, self.r, nch // self.r, H, W)
-        out = out.permute(0, 2, 3, 4, 1).contiguous().view(bs, nch // self.r, H, -1)
+        # reshape (not view): works with channels_last tensors too
+        out = out.reshape(bs, self.r, nch // self.r, H, W)
+        out = out.permute(0, 2, 3, 4, 1).contiguous().reshape(bs, nch // self.r, H, -1)
         return out
 
 
@@ -398,6 +399,8 @@ class SEMamba(nn.Module):
         x = torch.cat([x, zeros], dim=-1)
         zeros = torch.zeros(B, C, 2, F + 2, device=x.device, dtype=x.dtype)
         x = torch.cat([x, zeros], dim=-2)
+        if x.is_cuda:
+            x = x.to(memory_format=torch.channels_last)  # cuDNN faster for the conv stages
         x = self.dense_encoder(x)
         for block in self.TSMamba:
             x = block(x)
