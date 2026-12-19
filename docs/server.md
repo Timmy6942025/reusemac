@@ -62,6 +62,7 @@ one model pass (highest quality, no chunk seams).
 | fp16 autocast | **broken** (all-NaN: state overflows fp16) - fp32 fallback guard added |
 | `torch.compile(mode="reduce-overhead")` | **worse** (RTF 1.62): graph breaks at the custom scan op, no CUDA graph capture |
 | batching windows | **no gain**: 693/722/919 ms per window at batch 1/2/4 (state-bound, GPU saturated at batch 1) |
+| 60 s windows on L40S (48 GB) | **OOM** at 48 kHz (Mamba intermediates at T′=3000); 30 s fits |
 
 The remaining structural idea is converting Mamba-1 to the Mamba-2/SSD
 (matmul/tensor-core) form, which requires weight conversion + short
