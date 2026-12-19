@@ -1,0 +1,73 @@
+"""CUDA backend: our architecture with NVIDIA's fused mamba_ssm kernel.
+
+The HF checkpoint's Mamba parameter names match `mamba_ssm.Mamba` exactly
+(in_proj, conv1d, x_proj, dt_proj, A_log, D, out_proj), so after building the
+pure-torch SEMamba we swap each `PureMamba` for the real fused CUDA module and
+load the same state dict. Everything else (encoder, decoders, STFT scaling,
+overlap-add, silence skip) is the same code that runs on the Mac.
+
+Requires: torch (CUDA), mamba-ssm, causal-conv1d.
+"""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from .pytorch_model import SEMamba
+from .stft import mag_phase_istft, mag_phase_stft
+
+
+def _weights_dir() -> Path:
+    env = os.environ.get("REUSEMAC_WEIGHTS")
+    for c in ([Path(env)] if env else []) + [Path.cwd() / "weights"]:
+        if (c / "model.safetensors").exists():
+            return c
+    from huggingface_hub import hf_hub_download
+    return Path(hf_hub_download("nvidia/NVIDIA-NemotronLabs-RE-USE", "model.safetensors")).parent
+
+
+class CudaEnhancer:
+    def __init__(self, weights_dir: str | None = None, use_fused: bool = True):
+        try:
+            from mamba_ssm import Mamba
+        except Exception as e:  # ImportError or ABI mismatch (undefined symbol)
+            print(f"[cuda-backend] mamba_ssm unavailable ({type(e).__name__}: {e}); using pure-torch loop", flush=True)
+            Mamba = None
+            use_fused = False
+        self.use_fused = use_fused
+        if use_fused:
+            print("[cuda-backend] using fused mamba_ssm kernel", flush=True)
+        wd = Path(weights_dir) if weights_dir else _weights_dir()
+        cfg = json.load(open(wd / "config.json"))
+        model = SEMamba(cfg)
+        if use_fused:
+            for blk in model.TSMamba:
+                for mb in (blk.time_mamba, blk.freq_mamba):
+                    for attr in ("forward_blocks", "backward_blocks"):
+                        old = getattr(mb, attr)
+                        new = Mamba(d_model=old.d_model, d_state=old.d_state,
+                                    d_conv=old.d_conv, expand=4)
+                        setattr(mb, attr, new)
+        from safetensors.torch import load_file
+        model.load_state_dict(load_file(str(wd / "model.safetensors")), strict=True)
+        self.device = torch.device("cuda")
+        self.model = model.to(self.device).eval()
+        self.n_chunks = 0
+        self.seconds_done = 0.0
+
+    @torch.no_grad()
+    def __call__(self, wav: np.ndarray, sr: int) -> np.ndarray:
+        t = torch.tensor(np.ascontiguousarray(wav, dtype=np.float32)[None, :], device=self.device)
+        mag, pha = mag_phase_stft(t, sr)
+        amp, ph, _ = self.model(mag, pha)
+        m = torch.expm1(torch.relu(amp))
+        zp = (m == 0).float().mean(dim=1)
+        amp[:, :, (zp > 0.5)[0]] = 0
+        out = mag_phase_istft(amp, ph, sr, length=t.shape[1])
+        self.n_chunks += 1
+        self.seconds_done += len(wav) / sr
+        return out[0].cpu().numpy().astype(np.float32)

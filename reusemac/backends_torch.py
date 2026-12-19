@@ -34,7 +34,12 @@ def _weights_dir() -> Path:
 class TorchEnhancer:
     def __init__(self, device: str = "auto", scan_dtype: str = "fp32", weights_dir: str | None = None):
         if device == "auto":
-            device = "mps" if torch.backends.mps.is_available() else "cpu"
+            if torch.cuda.is_available():
+                device = "cuda"
+            elif torch.backends.mps.is_available():
+                device = "mps"
+            else:
+                device = "cpu"
         self.device = torch.device(device)
         wd = Path(weights_dir) if weights_dir else _weights_dir()
         with open(wd / "config.json") as f:

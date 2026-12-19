@@ -227,7 +227,8 @@ class MambaBlock(nn.Module):
         self.norm = nn.LayerNorm(d_model)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        if self.forward_blocks.scan_mode == "loop":
+        # getattr: on CUDA these may be mamba_ssm.Mamba modules (no scan_mode)
+        if getattr(self.forward_blocks, "scan_mode", None) == "loop":
             # Batch fwd+bwd scans into one loop, sliced over the batch so scan
             # tensors stay bounded (~64M elements) at any sr/window — this is
             # what makes 48 kHz processing fit in 8 GB.
