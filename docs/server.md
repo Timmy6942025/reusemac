@@ -26,7 +26,15 @@ modal run modal_app.py --input in.wav --output out.wav --gpu A100-40GB --window 
 
 Starter plan includes **$30/month free credits** (Team: $100).
 
-## Measured on this project (30 s clip, 48 kHz, warm container)
+## Measured on this project (48 kHz)
+
+**Full sermon (616 s), L40S, 30 s windows / 25 % overlap, bf16: 93.3 s wall
+(RTF 0.151) ≈ $0.05.** This is the practical number: short-clip measurements
+below overstate cost because model load and kernel JIT dominate them.
+
+| GPU | config | RTF (end-to-end) | $ per audio-minute | 10-min file |
+|---|---|---|---|---|
+| L40S | 30 s windows, 25 % overlap, bf16 | **0.151** | ~$0.005 | ~1.5 min, ~$0.05 |
 
 | GPU | config | RTF (end-to-end) | $ per audio-minute | 10-min file |
 |---|---|---|---|---|
@@ -71,10 +79,10 @@ small quality risk for potentially large speedups.
 
 ## What "under one minute" would take
 
-For a 10-minute file: RTF 0.1. Best measured is 0.564 (A100) → ~5.6× short.
-Remaining levers: H100 (~2×), fp16 autocast (~2×), CUDA graphs (~1.3×),
-window batching. Even all together is borderline for 10 minutes; it is
-comfortably achieved for 1-minute inputs (A100 ≈ 34 s).
+For a 10-minute file: RTF 0.1. Best measured is **0.151** (L40S, 30 s / 25 %)
+→ only ~1.5× short. Dropping the remaining overlap (hop = window) gets
+≈0.11 (~70 s); H100 or a 50 %-cheaper config gets under a minute.
+For 1-minute inputs it is already comfortably achieved.
 
 ## Quality notes for the server path
 
