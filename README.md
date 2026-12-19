@@ -60,6 +60,20 @@ input is processed per channel by default (matching upstream); `--mono` forces
 a mean mixdown. Clips shorter than the window are processed in a single exact
 pass, like the upstream demo.
 
+### Server GPUs (Modal)
+
+The same pipeline runs on rented NVIDIA GPUs via `modal_app.py` (fused
+`mamba_ssm` kernel). Anyone with a Modal account can use it:
+
+```bash
+pip install modal && modal setup          # authenticate with your own key
+modal run modal_app.py --input in.wav --output out.wav
+```
+
+Weights are fetched from Hugging Face automatically if `weights/` is empty.
+Measured (L40S, 30 s windows, bf16): a 10-minute file in ~90 s for ~$0.05.
+Pricing, configs and the optimization log: [docs/server.md](docs/server.md).
+
 ## Quality (measured)
 
 **Port fidelity** — against NVIDIA's official ONNX export of the same

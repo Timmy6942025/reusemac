@@ -16,11 +16,29 @@ The first run builds the image (~10 min, cached afterwards).
 from __future__ import annotations
 
 import os
+import shutil
 from pathlib import Path
 
 import modal
 
 app = modal.App("reusemac-server")
+
+
+def _ensure_weights() -> None:
+    """Weights are gitignored; fetch them from HF so a fresh clone works with
+    any Modal account. No-op inside the container (the image ships them)."""
+    wd = Path("weights")
+    if not wd.is_dir():
+        wd = Path("/root/weights")
+    if (wd / "model.safetensors").exists() and (wd / "config.json").exists():
+        return
+    from huggingface_hub import hf_hub_download
+    wd.mkdir(exist_ok=True)
+    for f in ("model.safetensors", "config.json"):
+        shutil.copy(hf_hub_download("nvidia/NVIDIA-NemotronLabs-RE-USE", f), wd / f)
+
+
+_ensure_weights()
 
 CUDA_VERSION = "12.4.1"
 TORCH_VERSION = "2.5.1"
