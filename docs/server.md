@@ -76,6 +76,7 @@ one model pass (highest quality, no chunk seams).
 | `torch.compile(mode="reduce-overhead")` | **worse** (RTF 1.62): graph breaks at the custom scan op, no CUDA graph capture |
 | batching windows | **no gain**: 693/722/919 ms per window at batch 1/2/4 (state-bound, GPU saturated at batch 1) |
 | 60 s windows on L40S (48 GB) | **OOM** at 48 kHz (Mamba intermediates at T′=3000); 30 s fits |
+| manual CUDA graph capture | **worse**: 4.45 s vs 2.18 s eager per 30 s window (2× slower) |
 
 The remaining structural idea is converting Mamba-1 to the Mamba-2/SSD
 (matmul/tensor-core) form, which requires weight conversion + short
