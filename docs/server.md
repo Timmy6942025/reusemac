@@ -31,7 +31,12 @@ Starter plan includes **$30/month free credits** (Team: $100).
 | GPU | config | RTF (end-to-end) | $ per audio-minute | 10-min file |
 |---|---|---|---|---|
 | L4 | 24 s windows, 50 % overlap | 1.68 | ~$0.021 | ~17 min |
+| L40S | single pass (36 s window) | 0.515 | ~$0.017 | ~5.3 min |
 | A100 40 GB | single pass (36 s window) | 0.564 | ~$0.021 | ~6 min |
+
+(Beware RTF claims from other sources: 0.09 on L40S would be 5.7x faster
+than measured here; that figure matches the iPhone 17 Pro MLX port, not a
+server GPU.)
 
 Per-audio-minute cost is nearly identical across GPUs: faster GPUs cost
 proportionally more. Cheapest configuration measured so far: L4 with
