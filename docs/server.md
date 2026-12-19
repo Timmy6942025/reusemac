@@ -53,6 +53,21 @@ Context: the HF Space (A100) runs at RTF ≈ 0.64 on short clips; the A100
 single-pass config here matches that per audio second, with the whole file in
 one model pass (highest quality, no chunk seams).
 
+## Hill-climb log (what was tried on the server path)
+
+| idea | result |
+|---|---|
+| fused `mamba_ssm` kernel (prebuilt wheels) | **12x vs pure-torch loop** (RTF 12.2 -> 1.68 on L4 with OLA) |
+| bf16 autocast | **+10 %** (0.515 -> 0.461 on L40S), quality-neutral (44.3 dB SI-SDR vs fp32) |
+| fp16 autocast | **broken** (all-NaN: state overflows fp16) - fp32 fallback guard added |
+| `torch.compile(mode="reduce-overhead")` | **worse** (RTF 1.62): graph breaks at the custom scan op, no CUDA graph capture |
+| batching windows | **no gain**: 693/722/919 ms per window at batch 1/2/4 (state-bound, GPU saturated at batch 1) |
+
+The remaining structural idea is converting Mamba-1 to the Mamba-2/SSD
+(matmul/tensor-core) form, which requires weight conversion + short
+distillation (the ONNX port achieved PESQ parity this way). It trades a
+small quality risk for potentially large speedups.
+
 ## What "under one minute" would take
 
 For a 10-minute file: RTF 0.1. Best measured is 0.564 (A100) → ~5.6× short.

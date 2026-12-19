@@ -44,7 +44,7 @@ image = (
 
 @app.function(image=image, gpu="L4", timeout=1800, scaledown_window=240)
 def enhance_remote(raw: bytes, sr: int, window: float = 24.0, hop: float = 12.0,
-                   silence_skip: bool = True, amp: str = "none") -> bytes:
+                   silence_skip: bool = True, amp: str = "none", compile: bool = False) -> bytes:
     """raw float32 mono samples @ sr -> enhanced float32 mono samples @ sr."""
     import numpy as np
 
@@ -52,7 +52,7 @@ def enhance_remote(raw: bytes, sr: int, window: float = 24.0, hop: float = 12.0,
     from reusemac.chunking import plan_windows, run_ola_engine
 
     wav = np.frombuffer(raw, dtype=np.float32)
-    enhancer = CudaEnhancer(weights_dir="/root/weights", amp=amp)
+    enhancer = CudaEnhancer(weights_dir="/root/weights", amp=amp, compile=compile)
     f = int(0.1 * sr)
     m = len(wav) // f
     env = np.sqrt((wav[: m * f].reshape(m, f) ** 2).mean(axis=1)) if m else np.array([1.0], np.float32)
@@ -61,6 +61,43 @@ def enhance_remote(raw: bytes, sr: int, window: float = 24.0, hop: float = 12.0,
     out = np.empty(len(wav), dtype=np.float32)
     run_ola_engine(wav, out, sr, windows, enhancer)
     return out.tobytes()
+
+
+@app.function(image=image, gpu="L40S", timeout=900)
+def probe_batch() -> str:
+    """Does batching multiple windows per forward improve GPU utilization?"""
+    import time
+
+    import numpy as np
+    import torch
+
+    from reusemac.backends_cuda import CudaEnhancer
+
+    enh = CudaEnhancer(weights_dir="/root/weights")
+    F, T = 961, 1440  # one 12 s window at 48 kHz
+    lines = []
+    for bs in (1, 2, 4):
+        try:
+            mag = torch.randn(bs, F, T, device="cuda")
+            pha = torch.randn(bs, F, T, device="cuda")
+            with torch.no_grad():
+                for _ in range(2):
+                    enh.model(mag, pha)
+                torch.cuda.synchronize()
+                t0 = time.time()
+                for _ in range(3):
+                    enh.model(mag, pha)
+                torch.cuda.synchronize()
+            dt = (time.time() - t0) / 3
+            lines.append(f"batch={bs}: {dt*1000:.0f} ms ({dt/bs*1000:.0f} ms/window)")
+            del mag, pha
+            torch.cuda.empty_cache()
+        except torch.OutOfMemoryError:
+            torch.cuda.empty_cache()
+            lines.append(f"batch={bs}: OOM")
+    for ln in lines:
+        print(ln, flush=True)
+    return None
 
 
 @app.local_entrypoint()
@@ -74,6 +111,7 @@ def main(
     mono: bool = False,
     silence_skip: bool = True,
     amp: str = "none",
+    compile: bool = False,
 ):
     import time
 
@@ -87,7 +125,7 @@ def main(
         data = Path(raw_in).read_bytes()
         t0 = time.time()
         fn = enhance_remote.with_options(gpu=gpu) if gpu != "L4" else enhance_remote
-        res = fn.remote(data, sr, window, hop, silence_skip, amp)
+        res = fn.remote(data, sr, window, hop, silence_skip, amp, compile)
         dt = time.time() - t0
         raw_out = temp_raw_path("out")
         Path(raw_out).write_bytes(res)

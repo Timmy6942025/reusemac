@@ -31,10 +31,13 @@ def _weights_dir() -> Path:
 
 
 class CudaEnhancer:
-    def __init__(self, weights_dir: str | None = None, use_fused: bool = True, amp: str = "none"):
+    def __init__(self, weights_dir: str | None = None, use_fused: bool = True, amp: str = "none",
+                 compile: bool = False):
         # amp: "none" | "bf16" | "fp16". bf16 keeps fp32's exponent range, which
         # the state recurrence needs; fp16 can overflow (all-NaN output observed).
         self.amp = amp
+        self.use_compile = compile
+        self._compiled_fwd = None
         try:
             from mamba_ssm import Mamba
         except Exception as e:  # ImportError or ABI mismatch (undefined symbol)
@@ -66,6 +69,16 @@ class CudaEnhancer:
     def __call__(self, wav: np.ndarray, sr: int) -> np.ndarray:
         t = torch.tensor(np.ascontiguousarray(wav, dtype=np.float32)[None, :], device=self.device)
         mag, pha = mag_phase_stft(t, sr)
+        if self.use_compile:
+            if self._compiled_fwd is None:
+                # reduce-overhead = CUDA graphs: removes per-op launch overhead
+                self._compiled_fwd = torch.compile(
+                    lambda m, p: self.model(m, p), mode="reduce-overhead")
+            amp, ph, _ = self._compiled_fwd(mag, pha)
+            out = mag_phase_istft(amp, ph, sr, length=t.shape[1])
+            self.n_chunks += 1
+            self.seconds_done += len(wav) / sr
+            return out[0].cpu().numpy().astype(np.float32)
         if self.amp != "none":
             dt = torch.bfloat16 if self.amp == "bf16" else torch.float16
             with torch.autocast("cuda", dtype=dt):
