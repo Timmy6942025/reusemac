@@ -31,7 +31,10 @@ def _weights_dir() -> Path:
 
 
 class CudaEnhancer:
-    def __init__(self, weights_dir: str | None = None, use_fused: bool = True):
+    def __init__(self, weights_dir: str | None = None, use_fused: bool = True, amp: str = "none"):
+        # amp: "none" | "bf16" | "fp16". bf16 keeps fp32's exponent range, which
+        # the state recurrence needs; fp16 can overflow (all-NaN output observed).
+        self.amp = amp
         try:
             from mamba_ssm import Mamba
         except Exception as e:  # ImportError or ABI mismatch (undefined symbol)
@@ -63,7 +66,16 @@ class CudaEnhancer:
     def __call__(self, wav: np.ndarray, sr: int) -> np.ndarray:
         t = torch.tensor(np.ascontiguousarray(wav, dtype=np.float32)[None, :], device=self.device)
         mag, pha = mag_phase_stft(t, sr)
-        amp, ph, _ = self.model(mag, pha)
+        if self.amp != "none":
+            dt = torch.bfloat16 if self.amp == "bf16" else torch.float16
+            with torch.autocast("cuda", dtype=dt):
+                amp, ph, _ = self.model(mag, pha)
+            amp, ph = amp.float(), ph.float()
+            if not (torch.isfinite(amp).all() and torch.isfinite(ph).all()):
+                # overflow guard (AILogDev-style): redo this window in fp32
+                amp, ph, _ = self.model(mag.float(), pha.float())
+        else:
+            amp, ph, _ = self.model(mag, pha)
         m = torch.expm1(torch.relu(amp))
         zp = (m == 0).float().mean(dim=1)
         amp[:, :, (zp > 0.5)[0]] = 0

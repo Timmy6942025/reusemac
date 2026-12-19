@@ -32,7 +32,13 @@ Starter plan includes **$30/month free credits** (Team: $100).
 |---|---|---|---|---|
 | L4 | 24 s windows, 50 % overlap | 1.68 | ~$0.021 | ~17 min |
 | L40S | single pass (36 s window) | 0.515 | ~$0.017 | ~5.3 min |
+| L40S | + bf16 autocast | **0.461** | ~$0.015 | ~4.7 min |
 | A100 40 GB | single pass (36 s window) | 0.564 | ~$0.021 | ~6 min |
+
+Precision notes: **bf16 autocast is safe** (SI-SDR 44.3 dB vs fp32 output,
+corr 0.999982) and ~10 % faster. **fp16 autocast is not** (all-NaN output:
+the state recurrence overflows fp16's range); the backend adds a
+non-finite fp32 fallback per window for this reason.
 
 (Beware RTF claims from other sources: 0.09 on L40S would be 5.7x faster
 than measured here; that figure matches the iPhone 17 Pro MLX port, not a

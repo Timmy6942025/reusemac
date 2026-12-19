@@ -44,7 +44,7 @@ image = (
 
 @app.function(image=image, gpu="L4", timeout=1800, scaledown_window=240)
 def enhance_remote(raw: bytes, sr: int, window: float = 24.0, hop: float = 12.0,
-                   silence_skip: bool = True) -> bytes:
+                   silence_skip: bool = True, amp: str = "none") -> bytes:
     """raw float32 mono samples @ sr -> enhanced float32 mono samples @ sr."""
     import numpy as np
 
@@ -52,7 +52,7 @@ def enhance_remote(raw: bytes, sr: int, window: float = 24.0, hop: float = 12.0,
     from reusemac.chunking import plan_windows, run_ola_engine
 
     wav = np.frombuffer(raw, dtype=np.float32)
-    enhancer = CudaEnhancer(weights_dir="/root/weights")
+    enhancer = CudaEnhancer(weights_dir="/root/weights", amp=amp)
     f = int(0.1 * sr)
     m = len(wav) // f
     env = np.sqrt((wav[: m * f].reshape(m, f) ** 2).mean(axis=1)) if m else np.array([1.0], np.float32)
@@ -73,6 +73,7 @@ def main(
     gpu: str = "L4",
     mono: bool = False,
     silence_skip: bool = True,
+    amp: str = "none",
 ):
     import time
 
@@ -86,7 +87,7 @@ def main(
         data = Path(raw_in).read_bytes()
         t0 = time.time()
         fn = enhance_remote.with_options(gpu=gpu) if gpu != "L4" else enhance_remote
-        res = fn.remote(data, sr, window, hop, silence_skip)
+        res = fn.remote(data, sr, window, hop, silence_skip, amp)
         dt = time.time() - t0
         raw_out = temp_raw_path("out")
         Path(raw_out).write_bytes(res)
