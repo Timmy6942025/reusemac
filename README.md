@@ -158,6 +158,16 @@ measured:
 | RE-USE-Lite (distilled 4-block) | MLX/GGUF | 5.5× faster, quality gate failed |
 | **REUSEmac** | **MLX (M4 Pro)** | **0.25 @16k / 0.77 @48k** |
 
+## Sample-rate choice
+
+The model is sample-rate independent (STFT scaled from the 8 kHz training
+base; 200 fps at every sr). Processing at 48 kHz costs ~3× the 16 kHz
+compute (frequency bins scale linearly). For **band-limited inputs** the
+choice matters more than the cost: bandwidth extension can only fill up to
+the processing Nyquist. A phone-band recording (content < 6 kHz) enhanced at
+16 kHz stays an 8 kHz file; the same input processed at 48 kHz gets content
+restored up to 20 kHz. If "air" matters, process at the highest rate.
+
 ## Limitations
 
 - ±1 sample length rounding when the processing sr ≠ native sr (trimmed toward

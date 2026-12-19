@@ -100,6 +100,68 @@ def probe_batch() -> str:
     return None
 
 
+@app.function(image=image, gpu="L40S", timeout=900)
+def probe_stages() -> None:
+    """Where does one 30 s @ 48 kHz window spend its time?"""
+    import time
+
+    import torch
+
+    from reusemac.backends_cuda import CudaEnhancer
+    from reusemac.stft import mag_phase_istft, mag_phase_stft
+
+    enh = CudaEnhancer(weights_dir="/root/weights", amp="bf16")
+    m = enh.model
+    t = torch.randn(1, 48000 * 30, device="cuda") * 0.1
+
+    def sync():
+        torch.cuda.synchronize()
+
+    def tm(fn, n=3):
+        r = fn()
+        sync()
+        t0 = time.time()
+        for _ in range(n):
+            r = fn()
+        sync()
+        return (time.time() - t0) / n
+
+    with torch.no_grad():
+        t_stft = tm(lambda: mag_phase_stft(t, 48000))
+        mag, pha = mag_phase_stft(t, 48000)
+        x = torch.stack([mag, pha], dim=1).permute(0, 1, 3, 2)
+        B, C, T, F = x.shape
+        x = torch.cat([x, torch.zeros(B, C, T, 2, device="cuda")], dim=-1)
+        x = torch.cat([x, torch.zeros(B, C, 2, F + 2, device="cuda")], dim=-2)
+        t_enc = tm(lambda: m.dense_encoder(x))
+        xe = m.dense_encoder(x)
+        t_blk1 = tm(lambda: m.TSMamba[0](xe))
+        t_blocks = tm(lambda: [blk(xe) for blk in m.TSMamba], n=1)
+        def dec():
+            mo = m.mask_decoder(xe).squeeze(1)[:, :T, :F].permute(0, 2, 1)
+            po = m.phase_decoder(xe).squeeze(1)[:, :T, :F].permute(0, 2, 1)
+            return mo, po
+
+        t_dec = tm(dec)
+        amp, ph = dec()
+        t_istft = tm(lambda: mag_phase_istft(amp, ph, 48000, length=t.shape[1]))
+        # inside one block: time vs freq mamba (incl. their reshapes)
+        blk = m.TSMamba[0]
+        b, c, tt, ff = xe.size()
+        xt = xe.permute(0, 3, 2, 1).contiguous().view(b * ff, tt, c)
+        t_time = tm(lambda: blk.time_mamba(xt))
+        xf = xe.permute(0, 2, 1, 3).reshape(b * tt, ff, c)
+        t_freq = tm(lambda: blk.freq_mamba(xf))
+    total = t_stft + t_enc + t_blocks + t_dec + t_istft
+    print(f"stft(cpu->gpu) {t_stft*1000:7.0f} ms", flush=True)
+    print(f"encoder       {t_enc*1000:7.0f} ms", flush=True)
+    print(f"30 blocks     {t_blocks*1000:7.0f} ms  (one block {t_blk1*1000:.0f} ms; "
+          f"time_mamba {t_time*1000:.0f} ms, freq_mamba {t_freq*1000:.0f} ms)", flush=True)
+    print(f"decoders      {t_dec*1000:7.0f} ms", flush=True)
+    print(f"istft(gpu->cpu){t_istft*1000:7.0f} ms", flush=True)
+    print(f"total         {total*1000:7.0f} ms", flush=True)
+
+
 @app.local_entrypoint()
 def main(
     input: str,
