@@ -104,6 +104,56 @@ def decode_to_raw(src: str, dst_raw: str | Path, target_sr: int, channels: int =
                      channels=channels), env, n_frames
 
 
+def analyze(path: str | Path, max_seconds: float = 120.0) -> dict:
+    """Cheap content analysis used to pick a processing configuration.
+
+    Returns duration/native sr plus:
+    - bandwidth_hz: 99.5% energy bandwidth (band-limited inputs < ~6 kHz)
+    - noise_floor_dbfs: 10th percentile of 100 ms RMS
+    - clipped_frac: fraction of samples at |x| > 0.99
+    """
+    info = probe(path)
+    sr = min(info.sample_rate, 48000)
+    cmd = ["ffmpeg", "-v", "error", "-t", str(max_seconds), "-i", str(path),
+           "-f", "f32le", "-ac", "1", "-ar", str(sr), "-"]
+    raw = subprocess.run(cmd, capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, dtype=np.float32)
+    if x.size == 0:
+        return {"duration_s": info.duration_s, "sample_rate": info.sample_rate,
+                "bandwidth_hz": sr / 2, "noise_floor_dbfs": -120.0, "clipped_frac": 0.0}
+    X = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2
+    f = np.fft.rfftfreq(len(x), 1 / sr)
+    # content edge: highest 1/12-octave band above (peak - 55 dB) of smoothed
+    # spectral density. Robust to speech's low-frequency energy tilt.
+    edges = np.geomspace(50, sr / 2, 60)
+    band = np.clip(np.digitize(f, edges) - 1, 0, len(edges) - 2)
+    dens = np.array([X[band == i].mean() if np.any(band == i) else 0.0 for i in range(len(edges) - 1)])
+    peak = max(float(dens.max()), 1e-30)
+    above = np.where(dens > peak * 10 ** (-55 / 10))[0]
+    bandwidth = float(edges[above[-1] + 1]) if len(above) else 0.0
+    fr = int(0.1 * sr)
+    k = len(x) // fr
+    if k:
+        rms = np.sqrt((x[: k * fr].reshape(k, fr) ** 2).mean(axis=1))
+        floor_db = float(20 * np.log10(max(np.percentile(rms, 10), 1e-9)))
+    else:
+        floor_db = -120.0
+    return {"duration_s": info.duration_s, "sample_rate": info.sample_rate,
+            "bandwidth_hz": bandwidth, "noise_floor_dbfs": floor_db,
+            "clipped_frac": float((np.abs(x) > 0.99).mean())}
+
+
+def recommend_sr(a: dict) -> tuple[int, str]:
+    """Lowest processing rate that keeps all content, upgraded to 48 kHz when the
+    input is band-limited (bandwidth extension can then restore missing air)."""
+    native = min(a["sample_rate"], 48000)
+    edge = a["bandwidth_hz"]
+    if edge < 7000 and native < 48000:
+        return 48000, (f"band-limited (content edge {edge/1000:.1f} kHz) -> "
+                       "48 kHz so bandwidth extension can restore air")
+    return native, f"content edge {edge/1000:.1f} kHz -> keep native {native} Hz"
+
+
 def encode_from_raw(raw_path: str | Path, dst: str, sample_rate: int, channels: int = 1,
                     n_frames: int | None = None, out_sample_rate: int | None = None,
                     expected_out_frames: int | None = None):

@@ -32,12 +32,14 @@ def _weights_dir() -> Path:
 
 class CudaEnhancer:
     def __init__(self, weights_dir: str | None = None, use_fused: bool = True, amp: str = "none",
-                 compile: bool = False):
+                 compile: bool = False, graphs: bool = False):
         # amp: "none" | "bf16" | "fp16". bf16 keeps fp32's exponent range, which
         # the state recurrence needs; fp16 can overflow (all-NaN output observed).
         self.amp = amp
         self.use_compile = compile
         self._compiled_fwd = None
+        self.use_graphs = graphs
+        self._graph_cache: dict = {}
         try:
             from mamba_ssm import Mamba
         except Exception as e:  # ImportError or ABI mismatch (undefined symbol)
@@ -65,10 +67,46 @@ class CudaEnhancer:
         self.n_chunks = 0
         self.seconds_done = 0.0
 
+    def _forward_graphed(self, mag: torch.Tensor, pha: torch.Tensor):
+        """Manual CUDA-graph capture of the whole forward, per input shape.
+
+        torch.compile can't capture this graph (custom scan op breaks it), but a
+        manual capture works: warm up, capture, then replay with copied inputs.
+        Removes ~120 Mamba launches + all elementwise dispatches per window.
+        """
+        key = (tuple(mag.shape), mag.dtype)
+        entry = self._graph_cache.get(key)
+        if entry is None:
+            side = torch.cuda.Stream()
+            side.wait_stream(torch.cuda.current_stream())
+            with torch.cuda.stream(side):
+                for _ in range(3):
+                    self.model(mag, pha)
+            torch.cuda.current_stream().wait_stream(side)
+            smag, spha = mag.clone(), pha.clone()
+            g = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(g):
+                samp, spha_out, _ = self.model(smag, spha)
+            entry = (g, smag, spha, samp, spha_out)
+            self._graph_cache[key] = entry
+        g, smag, spha, samp, spha_out = entry
+        smag.copy_(mag)
+        spha.copy_(pha)
+        g.replay()
+        return samp, spha_out
+
     @torch.no_grad()
     def __call__(self, wav: np.ndarray, sr: int) -> np.ndarray:
         t = torch.tensor(np.ascontiguousarray(wav, dtype=np.float32)[None, :], device=self.device)
         mag, pha = mag_phase_stft(t, sr)
+        if self.use_graphs:
+            with torch.autocast("cuda", dtype=torch.bfloat16) if self.amp == "bf16" else torch.no_grad():
+                amp, ph = self._forward_graphed(mag, pha)
+            amp, ph = amp.float(), ph.float()
+            out = mag_phase_istft(amp, ph, sr, length=t.shape[1])
+            self.n_chunks += 1
+            self.seconds_done += len(wav) / sr
+            return out[0].cpu().numpy().astype(np.float32)
         if self.use_compile:
             if self._compiled_fwd is None:
                 # reduce-overhead = CUDA graphs: removes per-op launch overhead

@@ -31,9 +31,15 @@ python3.11 -m venv .venv
 .venv/bin/pip install -e ".[mlx]"           # MLX backend (recommended)
 # or: .venv/bin/pip install -e ".[torch]"   # PyTorch/MPS backend
 
-.venv/bin/python -m reusemac enhance input.mp3 output.wav              # native sr
+.venv/bin/python -m reusemac enhance input.mp3 output.wav              # adaptive sr
 .venv/bin/python -m reusemac enhance input.mp3 out.wav --preset laptop # 16 kHz, faster
+.venv/bin/python -m reusemac analyze input.mp3                         # inspect + suggest config
 ```
+
+The `quality` preset is **adaptive**: it inspects the input's content edge and
+processes at 48 kHz only when the file is band-limited (so bandwidth extension
+can restore air); full-band files keep their native rate. `analyze` shows what
+it decided and why.
 
 Weights (~38 MB) download from Hugging Face on first run (or place
 `model.safetensors` + `config.json` in `weights/`). Requires `ffmpeg` on PATH.

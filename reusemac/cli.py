@@ -9,21 +9,28 @@ import time
 import numpy as np
 
 from . import __version__
-from .audio import decode_to_raw, encode_from_raw, probe, temp_raw_path
+from .audio import analyze, decode_to_raw, encode_from_raw, probe, recommend_sr, temp_raw_path
 from .chunking import plan_windows, run_ola_engine
 
 PRESETS = {
     # Window size is the quality knob (SI-SDR vs single-pass, 16 kHz speech):
     # 6 s -> 25.0 dB, 12 s -> 32.7 dB, 24 s -> 37.6 dB on a 30 s file.
-    # quality: native sr (matches upstream/HF Spaces) + 24 s windows.
-    "quality": dict(sr="native", window=24.0, hop=12.0, silence=True),
+    # quality: adaptive sr (native, or 48 kHz for band-limited input so
+    # bandwidth extension can restore air) + 24 s windows.
+    "quality": dict(sr="adaptive", window=24.0, hop=12.0, silence=True),
     # laptop: 8 GB-friendly / speed — 16 kHz (~3x cheaper than 48 kHz), 12 s.
     "laptop": dict(sr="auto", window=12.0, hop=6.0, silence=True),
     "fast": dict(sr="8000", window=12.0, hop=6.0, silence=True),
 }
 
 
-def _resolve_sr(spec: str, native_sr: int) -> int:
+def _resolve_sr(spec: str, native_sr: int, path: str | None = None) -> int:
+    if spec == "adaptive":
+        if path is None:
+            return native_sr
+        sr, why = recommend_sr(analyze(path))
+        print(f"analyze: {why}", file=sys.stderr)
+        return sr
     if spec == "native":
         return native_sr
     if spec == "auto":
@@ -58,7 +65,7 @@ def cmd_enhance(args) -> int:
         preset["silence"] = False
 
     info = probe(args.input)
-    target_sr = _resolve_sr(str(preset["sr"]), info.sample_rate)
+    target_sr = _resolve_sr(str(preset["sr"]), info.sample_rate, args.input)
     # Upstream/HF-Space behaviour for stereo input is per-channel processing
     # (channels become a batch). --mono forces a mean mixdown instead.
     if args.mono:
@@ -163,6 +170,19 @@ def cmd_enhance(args) -> int:
                     print(f"warning: could not remove temp file {p}", file=sys.stderr)
 
 
+def cmd_analyze(args) -> int:
+    a = analyze(args.input)
+    sr, why = recommend_sr(a)
+    print(f"file:        {args.input}")
+    print(f"duration:    {a['duration_s']:.1f} s")
+    print(f"sample rate: {a['sample_rate']} Hz")
+    print(f"bandwidth:   {a['bandwidth_hz']:.0f} Hz (99.5% energy)")
+    print(f"noise floor: {a['noise_floor_dbfs']:.1f} dBFS")
+    print(f"clipped:     {a['clipped_frac']*100:.3f}% of samples")
+    print(f"suggested:   process at {sr} Hz ({why})")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="reusemac", description=__doc__)
     ap.add_argument("--version", action="version", version=f"reusemac {__version__}")
@@ -186,6 +206,9 @@ def main(argv=None) -> int:
     e.add_argument("--coreml-model", default=None, help="path to .mlpackage (coreml backend)")
     e.add_argument("-v", "--verbose", action="store_true")
     e.set_defaults(func=cmd_enhance)
+    an = sub.add_parser("analyze", help="inspect an audio file and suggest a processing configuration")
+    an.add_argument("input")
+    an.set_defaults(func=cmd_analyze)
     args = ap.parse_args(argv)
     return args.func(args)
 

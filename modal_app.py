@@ -162,6 +162,35 @@ def probe_stages() -> None:
     print(f"total         {total*1000:7.0f} ms", flush=True)
 
 
+@app.function(image=image, gpu="L40S", timeout=900)
+def probe_graphs() -> None:
+    """Manual CUDA graph capture vs eager, same 30 s window, bf16."""
+    import time
+
+    import numpy as np
+    import torch
+
+    from reusemac.backends_cuda import CudaEnhancer
+
+    wav = (np.random.randn(48000 * 30) * 0.1).astype(np.float32)
+
+    def run(graphs: bool, n: int = 3):
+        enh = CudaEnhancer(weights_dir="/root/weights", amp="bf16", graphs=graphs)
+        enh(wav[:48000], 48000)  # warm
+        torch.cuda.synchronize()
+        t0 = time.time()
+        for _ in range(n):
+            out = enh(wav, 48000)
+        torch.cuda.synchronize()
+        return (time.time() - t0) / n, out
+
+    t_eager, o_eager = run(False)
+    t_graph, o_graph = run(True)
+    n = min(len(o_eager), len(o_graph))
+    print(f"eager: {t_eager:.2f}s | cuda-graph: {t_graph:.2f}s | speedup {t_eager/t_graph:.2f}x", flush=True)
+    print(f"maxdiff {np.abs(o_eager[:n]-o_graph[:n]).max():.5f}", flush=True)
+
+
 @app.local_entrypoint()
 def main(
     input: str,
