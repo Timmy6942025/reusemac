@@ -35,6 +35,11 @@ below overstate cost because model load and kernel JIT dominate them.
 | GPU | config | RTF (end-to-end) | $ per audio-minute | 10-min file |
 |---|---|---|---|---|
 | L40S | 30 s windows, 25 % overlap, bf16 | **0.151** | ~$0.005 | ~1.5 min, ~$0.05 |
+| L40S | 30 s windows, no overlap, bf16 | 0.135 | ~$0.0045 | ~1.4 min, ~$0.045 |
+| H100 | 30 s windows, no overlap, bf16 | 0.130 | ~$0.009 | ~1.3 min, ~$0.09 |
+
+RTF is flat from L40S to H100: the workload is not GPU-bound at this
+model size. H100 buys nothing; use L40S.
 
 | GPU | config | RTF (end-to-end) | $ per audio-minute | 10-min file |
 |---|---|---|---|---|
