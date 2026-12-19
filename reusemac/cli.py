@@ -108,6 +108,7 @@ def cmd_enhance(args) -> int:
                 print(f"\r  {frac*100:5.1f}%", end="", file=sys.stderr, flush=True)
 
         inp = np.memmap(raw_in, dtype=np.float32, mode="r")
+        out = None
         if dual:
             inp = inp.reshape(n_frames, nch)
             out = np.memmap(raw_out, dtype=np.float32, mode="w+", shape=inp.shape)
@@ -133,6 +134,7 @@ def cmd_enhance(args) -> int:
         encode_from_raw(raw_out, args.output, sample_rate=target_sr, channels=nch,
                         n_frames=n_frames, out_sample_rate=info.sample_rate,
                         expected_out_frames=int(round(n_frames * info.sample_rate / target_sr)))
+        del inp, out  # release memmaps before the finally-block cleanup (Windows locks open files)
         dt = time.time() - t0
         dur = n_frames / target_sr
         if args.verbose:
@@ -140,11 +142,25 @@ def cmd_enhance(args) -> int:
                   f"backend={args.backend}", file=sys.stderr)
         return 0
     finally:
-        for p in (raw_in, raw_out, *col_temps, args.output + ".progress"):
-            try:
-                os.unlink(p)
-            except OSError:
-                pass
+        cleanup = (raw_in, raw_out, *col_temps, args.output + ".progress")
+        for attempt in range(2):
+            failed = []
+            for p in cleanup:
+                try:
+                    os.unlink(p)
+                except FileNotFoundError:
+                    pass
+                except OSError:
+                    failed.append(p)
+            cleanup = tuple(failed)
+            if not cleanup:
+                break
+            # Windows keeps files locked until the last memmap is garbage collected
+            import gc
+            gc.collect()
+            if attempt == 1:
+                for p in cleanup:
+                    print(f"warning: could not remove temp file {p}", file=sys.stderr)
 
 
 def main(argv=None) -> int:

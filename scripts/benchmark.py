@@ -4,10 +4,14 @@ Usage: python scripts/benchmark.py [--seconds 6] [--sr 16000] [--file testdata/m
 Run each backend in its own process for honest RSS (pass --backend).
 """
 import argparse
-import resource
 import sys
 import time
 from pathlib import Path
+
+try:
+    import resource  # not available on Windows
+except ImportError:  # pragma: no cover
+    resource = None
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -15,6 +19,8 @@ import numpy as np
 
 
 def rss_gb():
+    if resource is None:  # Windows
+        return float("nan")
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e9
 
 
