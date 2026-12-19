@@ -32,7 +32,7 @@ def _weights_dir() -> Path:
 
 class CudaEnhancer:
     def __init__(self, weights_dir: str | None = None, use_fused: bool = True, amp: str = "none",
-                 compile: bool = False, graphs: bool = False):
+                 compile: bool = False, graphs: bool = False, pad_mode: int = 0):
         # amp: "none" | "bf16" | "fp16". bf16 keeps fp32's exponent range, which
         # the state recurrence needs; fp16 can overflow (all-NaN output observed).
         self.amp = amp
@@ -40,6 +40,7 @@ class CudaEnhancer:
         self._compiled_fwd = None
         self.use_graphs = graphs
         self._graph_cache: dict = {}
+        self.pad_mode = pad_mode
         try:
             from mamba_ssm import Mamba
         except Exception as e:  # ImportError or ABI mismatch (undefined symbol)
@@ -65,6 +66,9 @@ class CudaEnhancer:
         self.device = torch.device("cuda")
         if torch.cuda.is_available():
             torch.backends.cudnn.benchmark = True
+        if pad_mode:
+            for blk in model.TSMamba:
+                blk.pad_mode = pad_mode
         self.model = model.to(self.device).eval()
         # conv-heavy stages only (the Mamba path is channel-first by design)
         for mod in (self.model.dense_encoder, self.model.mask_decoder, self.model.phase_decoder):

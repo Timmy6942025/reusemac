@@ -124,6 +124,27 @@ def probe_triton() -> None:
         torch.cuda.empty_cache()
 
 
+@app.function(image=image, gpu="L40S", timeout=900)
+def probe_pad() -> None:
+    """Does exact padding to the kernel's chunk buckets help? 30 s window."""
+    import time
+
+    import numpy as np
+    import torch
+
+    from reusemac.backends_cuda import CudaEnhancer
+
+    wav = (np.random.randn(48000 * 30) * 0.1).astype(np.float32)
+    for mode in (0, 1, 2):
+        enh = CudaEnhancer(weights_dir="/root/weights", amp="bf16", pad_mode=mode)
+        enh(wav[:48000], 48000)
+        torch.cuda.synchronize()
+        t0 = time.time()
+        out = enh(wav, 48000)
+        torch.cuda.synchronize()
+        print(f"pad_mode={mode}: {time.time()-t0:.2f}s", flush=True)
+
+
 @app.local_entrypoint()
 def main(
     input: str,

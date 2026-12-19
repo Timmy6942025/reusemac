@@ -263,14 +263,43 @@ class TFMambaBlock(nn.Module):
         hid = cfg["model_cfg"]["hid_feature"]
         self.time_mamba = MambaBlock(hid, cfg, scan_chunk, scan_mode, scan_dtype)
         self.freq_mamba = MambaBlock(hid, cfg, scan_chunk, scan_mode, scan_dtype)
+        # 0 = off; 1 = pad freq scan; 2 = pad freq + time scan (CUDA-only knob).
+        # mamba_ssm picks chunk sizes from seqlen at compile time and uses a
+        # masked, non-vectorized load path when seqlen % chunk != 0. Padding the
+        # sequence to a multiple is exact: the scan is causal, and the reverse
+        # direction processes the zeros first, leaving its state at zero.
+        self.pad_mode = 0
+
+    @staticmethod
+    def _chunk_for(L: int) -> int:
+        for lim, ch in ((128, 128), (256, 256), (512, 512), (1024, 1024)):
+            if L <= lim:
+                return ch
+        return 2048
+
+    def _pad(self, x: torch.Tensor) -> tuple[torch.Tensor, int]:
+        L = x.shape[1]
+        ch = self._chunk_for(L)
+        Lp = -(-L // ch) * ch
+        if Lp == L:
+            return x, L
+        return torch.nn.functional.pad(x, (0, 0, 0, Lp - L)), L
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         b, c, t, f = x.size()
-        x = x.permute(0, 3, 2, 1).contiguous().view(b * f, t, c)
-        x = self.time_mamba(x) + x
-        x = x.view(b, f, t, c).permute(0, 2, 1, 3).contiguous().view(b * t, f, c)
-        x = self.freq_mamba(x) + x
-        return x.view(b, t, f, c).permute(0, 3, 1, 2)
+        xt = x.permute(0, 3, 2, 1).contiguous().view(b * f, t, c)
+        if self.pad_mode >= 2:
+            xp, tl_ = self._pad(xt)
+            xt = self.time_mamba(xp)[:, :tl_] + xt
+        else:
+            xt = self.time_mamba(xt) + xt
+        xf = xt.view(b, f, t, c).permute(0, 2, 1, 3).contiguous().view(b * t, f, c)
+        if self.pad_mode >= 1:
+            xp, fl = self._pad(xf)
+            xf = self.freq_mamba(xp)[:, :fl] + xf
+        else:
+            xf = self.freq_mamba(xf) + xf
+        return xf.view(b, t, f, c).permute(0, 3, 1, 2)
 
 
 # --------------------------------------------------------------------- codec
