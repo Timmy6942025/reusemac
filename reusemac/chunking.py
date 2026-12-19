@@ -20,6 +20,13 @@ from dataclasses import dataclass
 import numpy as np
 
 
+def _flush(arr) -> None:
+    """memmap.flush(); plain ndarrays have no flush."""
+    f = getattr(arr, "flush", None)
+    if f is not None:
+        f()
+
+
 @dataclass
 class Window:
     start: int   # may be negative (virtual padding at file head)
@@ -100,14 +107,14 @@ def run_ola_engine(inp, out: np.memmap, sr: int, windows: list[Window],
             covered = max(covered, b)
             if progress is not None:
                 progress(min(covered / max(n, 1), 1.0))
-        out.flush()
+        _flush(out)
         # finalize: divide by window sum in blocks (bounded RAM)
         blk = 1 << 20
         for s0 in range(0, n, blk):
             s1 = min(n, s0 + blk)
             ws = np.asarray(wsum[s0:s1])
             out[s0:s1] = (np.asarray(out[s0:s1]) / np.maximum(ws, 1e-8)).astype(np.float32)
-        out.flush()
+        _flush(out)
     finally:
         del wsum
         try:
