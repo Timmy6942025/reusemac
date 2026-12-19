@@ -1,18 +1,20 @@
 """Modal GPU app for REUSEmac.
 
-Runs the same RE-USE pipeline on server GPUs with NVIDIA's fused mamba_ssm
-kernel. The local side (your Mac) decodes input audio to raw float32, ships it
-to the GPU function, and encodes the returned samples with ffmpeg.
+Runs the RE-USE pipeline on server GPUs with NVIDIA's fused mamba_ssm kernel.
 
     modal run modal_app.py --input in.wav --output out.wav
-    modal run modal_app.py --input in.wav --output out.wav --gpu A100-40GB
-    modal run modal_app.py --input in.wav --output out.wav --window 24 --hop 12
+    modal run modal_app.py --input in.wav --output out.wav --gpu L40S --window 30 --hop 22.5
+
+Transport: the *compressed* source audio is shipped to the container (ffmpeg
+decodes it there), and the result comes back as FLAC (transcoded locally to the
+requested output format). This keeps payloads far below Modal's ~100 MB
+function-argument limit for raw float32 audio. The enhancer is loaded once per
+container via @modal.enter (scale-to-zero friendly: scaledown_window=10).
 
 The first run builds the image (~10 min, cached afterwards).
 """
 from __future__ import annotations
 
-import argparse
 import os
 from pathlib import Path
 
@@ -42,62 +44,79 @@ image = (
 )
 
 
-@app.function(image=image, gpu="L4", timeout=1800, scaledown_window=240)
-def enhance_remote(raw: bytes, sr: int, window: float = 24.0, hop: float = 12.0,
-                   silence_skip: bool = True, amp: str = "none", compile: bool = False) -> bytes:
-    """raw float32 mono samples @ sr -> enhanced float32 mono samples @ sr."""
-    import numpy as np
+@app.cls(image=image, gpu="L40S", timeout=1800)
+class Enhance:
+    """One enhancer per warm container; weights load once in @modal.enter."""
 
-    from reusemac.backends_cuda import CudaEnhancer
-    from reusemac.chunking import plan_windows, run_ola_engine
+    amp: str = modal.parameter(default="bf16")
 
-    wav = np.frombuffer(raw, dtype=np.float32)
-    enhancer = CudaEnhancer(weights_dir="/root/weights", amp=amp, compile=compile)
-    f = int(0.1 * sr)
-    m = len(wav) // f
-    env = np.sqrt((wav[: m * f].reshape(m, f) ** 2).mean(axis=1)) if m else np.array([1.0], np.float32)
-    windows = plan_windows(env, sr, len(wav), window_s=window, hop_s=hop,
-                           silence_dbfs=-55.0 if silence_skip else -200.0)
-    out = np.empty(len(wav), dtype=np.float32)
-    run_ola_engine(wav, out, sr, windows, enhancer)
-    return out.tobytes()
+    @modal.enter()
+    def load(self):
+        from reusemac.backends_cuda import CudaEnhancer
+        self.enh = CudaEnhancer(weights_dir="/root/weights", amp=self.amp)
+
+    @modal.method()
+    def run(self, audio: bytes, suffix: str, sr: int, window: float, hop: float,
+            silence_skip: bool) -> bytes:
+        import tempfile
+
+        import numpy as np
+
+        from reusemac.audio import decode_to_raw, encode_from_raw
+        from reusemac.chunking import plan_windows, run_ola_engine
+
+        d = tempfile.mkdtemp(prefix="reusemac_")
+        try:
+            src = os.path.join(d, "input" + suffix)
+            Path(src).write_bytes(audio)
+            raw = os.path.join(d, "in.raw")
+            _, env, n = decode_to_raw(src, raw, sr, channels=1)
+            f = int(0.1 * sr)
+            m = n // f
+            if not len(env) and m:
+                x = np.memmap(raw, dtype=np.float32, mode="r")
+                env = np.sqrt((np.asarray(x[: m * f]).reshape(m, f) ** 2).mean(axis=1))
+            windows = plan_windows(env, sr, n, window_s=window, hop_s=hop,
+                                   silence_dbfs=-55.0 if silence_skip else -200.0)
+            out = np.empty(n, dtype=np.float32)
+            run_ola_engine(np.memmap(raw, dtype=np.float32, mode="r"), out, sr, windows, self.enh)
+            raw_out = os.path.join(d, "out.raw")
+            out.tofile(raw_out)
+            dst = os.path.join(d, "out.flac")
+            encode_from_raw(raw_out, dst, sample_rate=sr, channels=1)
+            return Path(dst).read_bytes()
+        finally:
+            import shutil
+            shutil.rmtree(d, ignore_errors=True)
 
 
-@app.function(image=image, gpu="L40S", timeout=900)
-def probe_batch() -> str:
-    """Does batching multiple windows per forward improve GPU utilization?"""
+@app.local_entrypoint()
+def main(
+    input: str,
+    output: str,
+    sr: int = 48000,
+    window: float = 30.0,
+    hop: float = 22.5,
+    gpu: str = "L40S",
+    silence_skip: bool = True,
+    quiet: bool = False,
+):
+    import subprocess
+    import tempfile
     import time
 
-    import numpy as np
-    import torch
-
-    from reusemac.backends_cuda import CudaEnhancer
-
-    enh = CudaEnhancer(weights_dir="/root/weights")
-    F, T = 961, 1440  # one 12 s window at 48 kHz
-    lines = []
-    for bs in (1, 2, 4):
-        try:
-            mag = torch.randn(bs, F, T, device="cuda")
-            pha = torch.randn(bs, F, T, device="cuda")
-            with torch.no_grad():
-                for _ in range(2):
-                    enh.model(mag, pha)
-                torch.cuda.synchronize()
-                t0 = time.time()
-                for _ in range(3):
-                    enh.model(mag, pha)
-                torch.cuda.synchronize()
-            dt = (time.time() - t0) / 3
-            lines.append(f"batch={bs}: {dt*1000:.0f} ms ({dt/bs*1000:.0f} ms/window)")
-            del mag, pha
-            torch.cuda.empty_cache()
-        except torch.OutOfMemoryError:
-            torch.cuda.empty_cache()
-            lines.append(f"batch={bs}: OOM")
-    for ln in lines:
-        print(ln, flush=True)
-    return None
+    t0 = time.time()
+    src = Path(input)
+    data = src.read_bytes()
+    fn = Enhance.with_options(gpu=gpu)() if gpu != "L40S" else Enhance()
+    flac = fn.run.remote(data, src.suffix.lower() or ".wav", sr, window, hop, silence_skip)
+    with tempfile.TemporaryDirectory(prefix="reusemac_local_") as d:
+        tmp = Path(d) / "enhanced.flac"
+        tmp.write_bytes(flac)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(tmp), str(output)], check=True)
+    dt = time.time() - t0
+    if not quiet:
+        print(f"done in {dt:.1f}s on {gpu} -> {output}")
 
 
 @app.function(image=image, gpu="L40S", timeout=900)
@@ -145,7 +164,6 @@ def probe_stages() -> None:
         t_dec = tm(dec)
         amp, ph = dec()
         t_istft = tm(lambda: mag_phase_istft(amp, ph, 48000, length=t.shape[1]))
-        # inside one block: time vs freq mamba (incl. their reshapes)
         blk = m.TSMamba[0]
         b, c, tt, ff = xe.size()
         xt = xe.permute(0, 3, 2, 1).contiguous().view(b * ff, tt, c)
@@ -160,73 +178,3 @@ def probe_stages() -> None:
     print(f"decoders      {t_dec*1000:7.0f} ms", flush=True)
     print(f"istft(gpu->cpu){t_istft*1000:7.0f} ms", flush=True)
     print(f"total         {total*1000:7.0f} ms", flush=True)
-
-
-@app.function(image=image, gpu="L40S", timeout=900)
-def probe_graphs() -> None:
-    """Manual CUDA graph capture vs eager, same 30 s window, bf16."""
-    import time
-
-    import numpy as np
-    import torch
-
-    from reusemac.backends_cuda import CudaEnhancer
-
-    wav = (np.random.randn(48000 * 30) * 0.1).astype(np.float32)
-
-    def run(graphs: bool, n: int = 3):
-        enh = CudaEnhancer(weights_dir="/root/weights", amp="bf16", graphs=graphs)
-        enh(wav[:48000], 48000)  # warm
-        torch.cuda.synchronize()
-        t0 = time.time()
-        for _ in range(n):
-            out = enh(wav, 48000)
-        torch.cuda.synchronize()
-        return (time.time() - t0) / n, out
-
-    t_eager, o_eager = run(False)
-    t_graph, o_graph = run(True)
-    n = min(len(o_eager), len(o_graph))
-    print(f"eager: {t_eager:.2f}s | cuda-graph: {t_graph:.2f}s | speedup {t_eager/t_graph:.2f}x", flush=True)
-    print(f"maxdiff {np.abs(o_eager[:n]-o_graph[:n]).max():.5f}", flush=True)
-
-
-@app.local_entrypoint()
-def main(
-    input: str,
-    output: str,
-    sr: int = 48000,
-    window: float = 24.0,
-    hop: float = 12.0,
-    gpu: str = "L4",
-    mono: bool = False,
-    silence_skip: bool = True,
-    amp: str = "none",
-    compile: bool = False,
-):
-    import time
-
-    from reusemac.audio import decode_to_raw, encode_from_raw, probe, temp_raw_path
-
-    info = probe(input)
-    raw_in = temp_raw_path("in")
-    try:
-        # v1: mono on the server (per-channel stereo = two calls)
-        _, _, n = decode_to_raw(input, raw_in, sr, channels=1)
-        data = Path(raw_in).read_bytes()
-        t0 = time.time()
-        fn = enhance_remote.with_options(gpu=gpu) if gpu != "L4" else enhance_remote
-        res = fn.remote(data, sr, window, hop, silence_skip, amp, compile)
-        dt = time.time() - t0
-        raw_out = temp_raw_path("out")
-        Path(raw_out).write_bytes(res)
-        encode_from_raw(raw_out, output, sample_rate=sr, channels=1,
-                        out_sample_rate=info.sample_rate)
-        dur = n / sr
-        print(f"done: {dur:.1f}s audio in {dt:.1f}s wall (RTF {dt/dur:.3f}) on {gpu} -> {output}")
-    finally:
-        for p in (raw_in,):
-            try:
-                os.unlink(p)
-            except OSError:
-                pass

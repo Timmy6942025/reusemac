@@ -144,13 +144,24 @@ def analyze(path: str | Path, max_seconds: float = 120.0) -> dict:
 
 
 def recommend_sr(a: dict) -> tuple[int, str]:
-    """Lowest processing rate that keeps all content, upgraded to 48 kHz when the
-    input is band-limited (bandwidth extension can then restore missing air)."""
+    """Pick a processing rate from the input's content.
+
+    - band-limited input (< 7 kHz content): 32 kHz. Bandwidth extension can
+      restore air, and measured on this model's 48 kHz output, >16 kHz content
+      is 30+ dB below audibility and >12 kHz is ~0.09 % of loudness share, so
+      32 kHz (2/3 the cost of 48 kHz) is the conservative sweet spot.
+      24 kHz would halve the cost and keep 8-12 kHz, where 91.5 % of the
+      restored energy sits - override with --sr if you want it.
+    - otherwise: keep the native rate.
+    """
     native = min(a["sample_rate"], 48000)
     edge = a["bandwidth_hz"]
-    if edge < 7000 and native < 48000:
-        return 48000, (f"band-limited (content edge {edge/1000:.1f} kHz) -> "
-                       "48 kHz so bandwidth extension can restore air")
+    if edge < 7000 and native != 32000:
+        if native < 32000:
+            why = "32 kHz so bandwidth extension can restore air"
+        else:
+            why = "32 kHz covers the restored band at 2/3 the cost of 48 kHz"
+        return 32000, f"band-limited (content edge {edge/1000:.1f} kHz) -> {why}"
     return native, f"content edge {edge/1000:.1f} kHz -> keep native {native} Hz"
 
 

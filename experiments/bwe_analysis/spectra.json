@@ -1,0 +1,2221 @@
+{
+ "src_mp3": {
+  "file": "/Users/Timothy/reusemac/3. 1 John 1_4 to 1_5 - Zac Poonen - Verse By Verse Study.mp3",
+  "sr": 48000,
+  "duration_s": 616.07,
+  "active_frac": 0.691,
+  "active_dbfs": -17.9,
+  "bands": [
+   {
+    "band_khz": "0-2",
+    "energy_frac": 0.9996707099877231,
+    "dbrel_total": -0.0,
+    "abs_dbfs": -15.3,
+    "flatness": 0.002,
+    "env_corr_0_4k": 1.0
+   },
+   {
+    "band_khz": "2-4",
+    "energy_frac": 0.0002946921460282337,
+    "dbrel_total": -35.3,
+    "abs_dbfs": -50.6,
+    "flatness": 0.005,
+    "env_corr_0_4k": 0.39
+   },
+   {
+    "band_khz": "4-6",
+    "energy_frac": 3.45876048261752e-05,
+    "dbrel_total": -44.6,
+    "abs_dbfs": -59.9,
+    "flatness": 0.0,
+    "env_corr_0_4k": -0.09
+   },
+   {
+    "band_khz": "6-8",
+    "energy_frac": 1.0158468729359624e-08,
+    "dbrel_total": -79.9,
+    "abs_dbfs": -95.2,
+    "flatness": 0.0,
+    "env_corr_0_4k": -0.06
+   },
+   {
+    "band_khz": "8-10",
+    "energy_frac": 8.908695092102253e-12,
+    "dbrel_total": -110.5,
+    "abs_dbfs": -125.8,
+    "flatness": 0.013,
+    "env_corr_0_4k": 0.81
+   },
+   {
+    "band_khz": "10-12",
+    "energy_frac": 9.676628023420593e-12,
+    "dbrel_total": -110.1,
+    "abs_dbfs": -125.5,
+    "flatness": 0.017,
+    "env_corr_0_4k": 0.83
+   },
+   {
+    "band_khz": "12-14",
+    "energy_frac": 1.323630101490987e-11,
+    "dbrel_total": -108.8,
+    "abs_dbfs": -124.1,
+    "flatness": 0.014,
+    "env_corr_0_4k": 0.94
+   },
+   {
+    "band_khz": "14-16",
+    "energy_frac": 1.762925335420779e-11,
+    "dbrel_total": -107.5,
+    "abs_dbfs": -122.9,
+    "flatness": 0.01,
+    "env_corr_0_4k": 0.94
+   },
+   {
+    "band_khz": "16-18",
+    "energy_frac": 1.6453479494421256e-11,
+    "dbrel_total": -107.8,
+    "abs_dbfs": -123.2,
+    "flatness": 0.014,
+    "env_corr_0_4k": 0.87
+   },
+   {
+    "band_khz": "18-20",
+    "energy_frac": 1.2696047608758773e-11,
+    "dbrel_total": -109.0,
+    "abs_dbfs": -124.3,
+    "flatness": 0.015,
+    "env_corr_0_4k": 0.94
+   },
+   {
+    "band_khz": "20-22",
+    "energy_frac": 1.1468824518683923e-11,
+    "dbrel_total": -109.4,
+    "abs_dbfs": -124.7,
+    "flatness": 0.01,
+    "env_corr_0_4k": 0.93
+   },
+   {
+    "band_khz": "22-24",
+    "energy_frac": 1.2882583180719582e-11,
+    "dbrel_total": -108.9,
+    "abs_dbfs": -124.2,
+    "flatness": 0.015,
+    "env_corr_0_4k": 0.88
+   }
+  ],
+  "cum_energy_frac": {
+   ">4kHz": 0.0001,
+   ">8kHz": 0.0,
+   ">12kHz": 0.0,
+   ">16kHz": 0.0,
+   ">20kHz": 0.0
+  },
+  "cum_aw_energy_frac": {
+   ">4kHz": 0.9545,
+   ">8kHz": 0.0208,
+   ">12kHz": 0.0207,
+   ">16kHz": 0.0202,
+   ">20kHz": 0.0157
+  },
+  "cum_loudness_frac": {
+   ">4kHz": 0.0354,
+   ">8kHz": 0.0,
+   ">12kHz": 0.0,
+   ">16kHz": 0.0,
+   ">20kHz": 0.0
+  },
+  "thirds": [
+   {
+    "fc_hz": 25.0,
+    "dbrel": -43.3,
+    "spl": 21.7,
+    "threshold": 68.7,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 50.0,
+    "dbrel": -41.9,
+    "spl": 23.1,
+    "threshold": 44.0,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 63.0,
+    "dbrel": -36.9,
+    "spl": 28.1,
+    "threshold": 37.5,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 100.0,
+    "dbrel": -27.5,
+    "spl": 37.5,
+    "threshold": 26.5,
+    "loudness": 0.794285229794494
+   },
+   {
+    "fc_hz": 125.0,
+    "dbrel": -18.5,
+    "spl": 46.5,
+    "threshold": 22.1,
+    "loudness": 2.6430998830663306
+   },
+   {
+    "fc_hz": 160.0,
+    "dbrel": -11.7,
+    "spl": 53.3,
+    "threshold": 17.9,
+    "loudness": 5.507909323353063
+   },
+   {
+    "fc_hz": 200.0,
+    "dbrel": -10.1,
+    "spl": 54.9,
+    "threshold": 14.4,
+    "loudness": 7.522147768106949
+   },
+   {
+    "fc_hz": 250.0,
+    "dbrel": -11.6,
+    "spl": 53.4,
+    "threshold": 11.4,
+    "loudness": 8.265745873428603
+   },
+   {
+    "fc_hz": 315.0,
+    "dbrel": -4.2,
+    "spl": 60.8,
+    "threshold": 8.6,
+    "loudness": 14.899525096264242
+   },
+   {
+    "fc_hz": 400.0,
+    "dbrel": -9.4,
+    "spl": 55.6,
+    "threshold": 6.2,
+    "loudness": 12.660407960754155
+   },
+   {
+    "fc_hz": 500.0,
+    "dbrel": -13.2,
+    "spl": 51.8,
+    "threshold": 4.4,
+    "loudness": 11.337485564247146
+   },
+   {
+    "fc_hz": 630.0,
+    "dbrel": -9.1,
+    "spl": 55.9,
+    "threshold": 3.0,
+    "loudness": 15.463400172018464
+   },
+   {
+    "fc_hz": 800.0,
+    "dbrel": -12.7,
+    "spl": 52.3,
+    "threshold": 2.2,
+    "loudness": 13.166028653581659
+   },
+   {
+    "fc_hz": 1000.0,
+    "dbrel": -17.8,
+    "spl": 47.2,
+    "threshold": 2.4,
+    "loudness": 9.74590578619743
+   },
+   {
+    "fc_hz": 1250.0,
+    "dbrel": -20.5,
+    "spl": 44.5,
+    "threshold": 3.5,
+    "loudness": 7.785537149730619
+   },
+   {
+    "fc_hz": 1600.0,
+    "dbrel": -26.9,
+    "spl": 38.1,
+    "threshold": 1.7,
+    "loudness": 5.8627938433960605
+   },
+   {
+    "fc_hz": 2000.0,
+    "dbrel": -31.8,
+    "spl": 33.2,
+    "threshold": -1.3,
+    "loudness": 5.221095524014458
+   },
+   {
+    "fc_hz": 2500.0,
+    "dbrel": -39.6,
+    "spl": 25.4,
+    "threshold": -4.2,
+    "loudness": 3.796461165875015
+   },
+   {
+    "fc_hz": 3150.0,
+    "dbrel": -51.7,
+    "spl": 13.3,
+    "threshold": -6.0,
+    "loudness": 1.7765189207363243
+   },
+   {
+    "fc_hz": 4000.0,
+    "dbrel": -46.3,
+    "spl": 18.7,
+    "threshold": -5.4,
+    "loudness": 2.5864310982802006
+   },
+   {
+    "fc_hz": 5000.0,
+    "dbrel": -45.4,
+    "spl": 19.6,
+    "threshold": -1.5,
+    "loudness": 2.0574559223528146
+   },
+   {
+    "fc_hz": 6300.0,
+    "dbrel": -79.6,
+    "spl": -14.6,
+    "threshold": 5.0,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 8000.0,
+    "dbrel": -108.7,
+    "spl": -43.7,
+    "threshold": 12.5,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 10000.0,
+    "dbrel": -109.7,
+    "spl": -44.7,
+    "threshold": 13.2,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 12500.0,
+    "dbrel": -107.3,
+    "spl": -42.3,
+    "threshold": 18.2,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 16000.0,
+    "dbrel": -104.7,
+    "spl": -39.7,
+    "threshold": 40.5,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 20000.0,
+    "dbrel": -105.3,
+    "spl": -40.3,
+    "threshold": 72.5,
+    "loudness": 0.0
+   }
+  ]
+ },
+ "48k_modal": {
+  "file": "/Users/Timothy/reusemac/John_modal_48k.wav",
+  "sr": 48000,
+  "duration_s": 616.07,
+  "active_frac": 0.734,
+  "active_dbfs": -21.9,
+  "bands": [
+   {
+    "band_khz": "0-2",
+    "energy_frac": 0.9967686494950486,
+    "dbrel_total": -0.0,
+    "abs_dbfs": -18.9,
+    "flatness": 0.001,
+    "env_corr_0_4k": 1.0
+   },
+   {
+    "band_khz": "2-4",
+    "energy_frac": 0.0007108280678486391,
+    "dbrel_total": -31.5,
+    "abs_dbfs": -50.4,
+    "flatness": 0.008,
+    "env_corr_0_4k": 0.39
+   },
+   {
+    "band_khz": "4-6",
+    "energy_frac": 0.001766238747016339,
+    "dbrel_total": -27.5,
+    "abs_dbfs": -46.4,
+    "flatness": 0.001,
+    "env_corr_0_4k": -0.12
+   },
+   {
+    "band_khz": "6-8",
+    "energy_frac": 0.00046406546921924695,
+    "dbrel_total": -33.3,
+    "abs_dbfs": -52.2,
+    "flatness": 0.001,
+    "env_corr_0_4k": -0.19
+   },
+   {
+    "band_khz": "8-10",
+    "energy_frac": 0.00020215547945721013,
+    "dbrel_total": -36.9,
+    "abs_dbfs": -55.8,
+    "flatness": 0.002,
+    "env_corr_0_4k": -0.19
+   },
+   {
+    "band_khz": "10-12",
+    "energy_frac": 6.349256214886594e-05,
+    "dbrel_total": -42.0,
+    "abs_dbfs": -60.8,
+    "flatness": 0.003,
+    "env_corr_0_4k": -0.18
+   },
+   {
+    "band_khz": "12-14",
+    "energy_frac": 1.8560676213039585e-05,
+    "dbrel_total": -47.3,
+    "abs_dbfs": -66.2,
+    "flatness": 0.005,
+    "env_corr_0_4k": -0.18
+   },
+   {
+    "band_khz": "14-16",
+    "energy_frac": 4.463752253889501e-06,
+    "dbrel_total": -53.5,
+    "abs_dbfs": -72.4,
+    "flatness": 0.01,
+    "env_corr_0_4k": -0.17
+   },
+   {
+    "band_khz": "16-18",
+    "energy_frac": 1.1626654426948295e-06,
+    "dbrel_total": -59.3,
+    "abs_dbfs": -78.2,
+    "flatness": 0.017,
+    "env_corr_0_4k": -0.17
+   },
+   {
+    "band_khz": "18-20",
+    "energy_frac": 3.094298195499192e-07,
+    "dbrel_total": -65.1,
+    "abs_dbfs": -84.0,
+    "flatness": 0.034,
+    "env_corr_0_4k": -0.17
+   },
+   {
+    "band_khz": "20-22",
+    "energy_frac": 6.277908941907057e-08,
+    "dbrel_total": -72.0,
+    "abs_dbfs": -90.9,
+    "flatness": 0.074,
+    "env_corr_0_4k": -0.15
+   },
+   {
+    "band_khz": "22-24",
+    "energy_frac": 1.0848381262130217e-08,
+    "dbrel_total": -79.6,
+    "abs_dbfs": -98.5,
+    "flatness": 0.057,
+    "env_corr_0_4k": -0.13
+   }
+  ],
+  "cum_energy_frac": {
+   ">4kHz": 0.0028,
+   ">8kHz": 0.0004,
+   ">12kHz": 0.0,
+   ">16kHz": 0.0,
+   ">20kHz": 0.0
+  },
+  "cum_aw_energy_frac": {
+   ">4kHz": 1.0,
+   ">8kHz": 0.9604,
+   ">12kHz": 0.5965,
+   ">16kHz": 0.2971,
+   ">20kHz": 0.0769
+  },
+  "cum_loudness_frac": {
+   ">4kHz": 0.1188,
+   ">8kHz": 0.0166,
+   ">12kHz": 0.0009,
+   ">16kHz": 0.0,
+   ">20kHz": 0.0
+  },
+  "thirds": [
+   {
+    "fc_hz": 25.0,
+    "dbrel": -47.8,
+    "spl": 17.2,
+    "threshold": 68.7,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 50.0,
+    "dbrel": -44.5,
+    "spl": 20.5,
+    "threshold": 44.0,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 63.0,
+    "dbrel": -38.6,
+    "spl": 26.4,
+    "threshold": 37.5,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 100.0,
+    "dbrel": -27.8,
+    "spl": 37.2,
+    "threshold": 26.5,
+    "loudness": 0.7648662676317242
+   },
+   {
+    "fc_hz": 125.0,
+    "dbrel": -18.8,
+    "spl": 46.2,
+    "threshold": 22.1,
+    "loudness": 2.5907825884878606
+   },
+   {
+    "fc_hz": 160.0,
+    "dbrel": -12.4,
+    "spl": 52.6,
+    "threshold": 17.9,
+    "loudness": 5.288133986240624
+   },
+   {
+    "fc_hz": 200.0,
+    "dbrel": -10.5,
+    "spl": 54.5,
+    "threshold": 14.4,
+    "loudness": 7.379274682742123
+   },
+   {
+    "fc_hz": 250.0,
+    "dbrel": -11.5,
+    "spl": 53.5,
+    "threshold": 11.4,
+    "loudness": 8.311278317793844
+   },
+   {
+    "fc_hz": 315.0,
+    "dbrel": -4.6,
+    "spl": 60.4,
+    "threshold": 8.6,
+    "loudness": 14.544582105872246
+   },
+   {
+    "fc_hz": 400.0,
+    "dbrel": -8.8,
+    "spl": 56.2,
+    "threshold": 6.2,
+    "loudness": 13.1492146037778
+   },
+   {
+    "fc_hz": 500.0,
+    "dbrel": -12.5,
+    "spl": 52.5,
+    "threshold": 4.4,
+    "loudness": 11.754161802100944
+   },
+   {
+    "fc_hz": 630.0,
+    "dbrel": -8.8,
+    "spl": 56.2,
+    "threshold": 3.0,
+    "loudness": 15.691412944431018
+   },
+   {
+    "fc_hz": 800.0,
+    "dbrel": -12.3,
+    "spl": 52.7,
+    "threshold": 2.2,
+    "loudness": 13.488005246200277
+   },
+   {
+    "fc_hz": 1000.0,
+    "dbrel": -16.6,
+    "spl": 48.4,
+    "threshold": 2.4,
+    "loudness": 10.436965196759893
+   },
+   {
+    "fc_hz": 1250.0,
+    "dbrel": -19.3,
+    "spl": 45.7,
+    "threshold": 3.5,
+    "loudness": 8.36008261893891
+   },
+   {
+    "fc_hz": 1600.0,
+    "dbrel": -25.4,
+    "spl": 39.6,
+    "threshold": 1.7,
+    "loudness": 6.458935143651472
+   },
+   {
+    "fc_hz": 2000.0,
+    "dbrel": -29.8,
+    "spl": 35.2,
+    "threshold": -1.3,
+    "loudness": 5.92815798958255
+   },
+   {
+    "fc_hz": 2500.0,
+    "dbrel": -35.6,
+    "spl": 29.4,
+    "threshold": -4.2,
+    "loudness": 4.932528991404631
+   },
+   {
+    "fc_hz": 3150.0,
+    "dbrel": -44.4,
+    "spl": 20.6,
+    "threshold": -6.0,
+    "loudness": 3.0996969417594338
+   },
+   {
+    "fc_hz": 4000.0,
+    "dbrel": -34.8,
+    "spl": 30.2,
+    "threshold": -5.4,
+    "loudness": 5.590088807833937
+   },
+   {
+    "fc_hz": 5000.0,
+    "dbrel": -28.0,
+    "spl": 37.0,
+    "threshold": -1.5,
+    "loudness": 6.68873903315008
+   },
+   {
+    "fc_hz": 6300.0,
+    "dbrel": -33.6,
+    "spl": 31.4,
+    "threshold": 5.0,
+    "loudness": 3.053611226930685
+   },
+   {
+    "fc_hz": 8000.0,
+    "dbrel": -37.3,
+    "spl": 27.7,
+    "threshold": 12.5,
+    "loudness": 1.2424424682400041
+   },
+   {
+    "fc_hz": 10000.0,
+    "dbrel": -37.6,
+    "spl": 27.4,
+    "threshold": 13.2,
+    "loudness": 1.1204912327321712
+   },
+   {
+    "fc_hz": 12500.0,
+    "dbrel": -44.5,
+    "spl": 20.5,
+    "threshold": 18.2,
+    "loudness": 0.13127874348798918
+   },
+   {
+    "fc_hz": 16000.0,
+    "dbrel": -53.0,
+    "spl": 12.0,
+    "threshold": 40.5,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 20000.0,
+    "dbrel": -63.6,
+    "spl": 1.4,
+    "threshold": 72.5,
+    "loudness": 0.0
+   }
+  ]
+ },
+ "48k_modal_h100": {
+  "file": "/Users/Timothy/reusemac/John_modal_48k_h100.wav",
+  "sr": 48000,
+  "duration_s": 616.07,
+  "active_frac": 0.733,
+  "active_dbfs": -21.9,
+  "bands": [
+   {
+    "band_khz": "0-2",
+    "energy_frac": 0.9967087903439286,
+    "dbrel_total": -0.0,
+    "abs_dbfs": -18.9,
+    "flatness": 0.001,
+    "env_corr_0_4k": 1.0
+   },
+   {
+    "band_khz": "2-4",
+    "energy_frac": 0.0007287544929120745,
+    "dbrel_total": -31.4,
+    "abs_dbfs": -50.3,
+    "flatness": 0.008,
+    "env_corr_0_4k": 0.39
+   },
+   {
+    "band_khz": "4-6",
+    "energy_frac": 0.0017799249325712724,
+    "dbrel_total": -27.5,
+    "abs_dbfs": -46.4,
+    "flatness": 0.001,
+    "env_corr_0_4k": -0.12
+   },
+   {
+    "band_khz": "6-8",
+    "energy_frac": 0.00047947014225529545,
+    "dbrel_total": -33.2,
+    "abs_dbfs": -52.1,
+    "flatness": 0.001,
+    "env_corr_0_4k": -0.18
+   },
+   {
+    "band_khz": "8-10",
+    "energy_frac": 0.00020945436657652372,
+    "dbrel_total": -36.8,
+    "abs_dbfs": -55.7,
+    "flatness": 0.002,
+    "env_corr_0_4k": -0.19
+   },
+   {
+    "band_khz": "10-12",
+    "energy_frac": 6.767623548222909e-05,
+    "dbrel_total": -41.7,
+    "abs_dbfs": -60.6,
+    "flatness": 0.003,
+    "env_corr_0_4k": -0.17
+   },
+   {
+    "band_khz": "12-14",
+    "energy_frac": 1.9561356346040876e-05,
+    "dbrel_total": -47.1,
+    "abs_dbfs": -66.0,
+    "flatness": 0.005,
+    "env_corr_0_4k": -0.18
+   },
+   {
+    "band_khz": "14-16",
+    "energy_frac": 4.726540520217626e-06,
+    "dbrel_total": -53.3,
+    "abs_dbfs": -72.2,
+    "flatness": 0.01,
+    "env_corr_0_4k": -0.17
+   },
+   {
+    "band_khz": "16-18",
+    "energy_frac": 1.228076720761384e-06,
+    "dbrel_total": -59.1,
+    "abs_dbfs": -78.0,
+    "flatness": 0.016,
+    "env_corr_0_4k": -0.17
+   },
+   {
+    "band_khz": "18-20",
+    "energy_frac": 3.3399197029636273e-07,
+    "dbrel_total": -64.8,
+    "abs_dbfs": -83.7,
+    "flatness": 0.032,
+    "env_corr_0_4k": -0.17
+   },
+   {
+    "band_khz": "20-22",
+    "energy_frac": 6.768700052709618e-08,
+    "dbrel_total": -71.7,
+    "abs_dbfs": -90.6,
+    "flatness": 0.069,
+    "env_corr_0_4k": -0.15
+   },
+   {
+    "band_khz": "22-24",
+    "energy_frac": 1.1802498562152975e-08,
+    "dbrel_total": -79.3,
+    "abs_dbfs": -98.2,
+    "flatness": 0.053,
+    "env_corr_0_4k": -0.13
+   }
+  ],
+  "cum_energy_frac": {
+   ">4kHz": 0.0028,
+   ">8kHz": 0.0004,
+   ">12kHz": 0.0,
+   ">16kHz": 0.0,
+   ">20kHz": 0.0
+  },
+  "cum_aw_energy_frac": {
+   ">4kHz": 1.0,
+   ">8kHz": 0.9617,
+   ">12kHz": 0.6013,
+   ">16kHz": 0.2998,
+   ">20kHz": 0.0788
+  },
+  "cum_loudness_frac": {
+   ">4kHz": 0.1196,
+   ">8kHz": 0.017,
+   ">12kHz": 0.001,
+   ">16kHz": 0.0,
+   ">20kHz": 0.0
+  },
+  "thirds": [
+   {
+    "fc_hz": 25.0,
+    "dbrel": -47.8,
+    "spl": 17.2,
+    "threshold": 68.7,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 50.0,
+    "dbrel": -44.6,
+    "spl": 20.4,
+    "threshold": 44.0,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 63.0,
+    "dbrel": -38.7,
+    "spl": 26.3,
+    "threshold": 37.5,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 100.0,
+    "dbrel": -27.7,
+    "spl": 37.3,
+    "threshold": 26.5,
+    "loudness": 0.7687321937921232
+   },
+   {
+    "fc_hz": 125.0,
+    "dbrel": -18.7,
+    "spl": 46.3,
+    "threshold": 22.1,
+    "loudness": 2.5990602506624065
+   },
+   {
+    "fc_hz": 160.0,
+    "dbrel": -12.4,
+    "spl": 52.6,
+    "threshold": 17.9,
+    "loudness": 5.296768479885348
+   },
+   {
+    "fc_hz": 200.0,
+    "dbrel": -10.5,
+    "spl": 54.5,
+    "threshold": 14.4,
+    "loudness": 7.377965571705099
+   },
+   {
+    "fc_hz": 250.0,
+    "dbrel": -11.5,
+    "spl": 53.5,
+    "threshold": 11.4,
+    "loudness": 8.292402971322304
+   },
+   {
+    "fc_hz": 315.0,
+    "dbrel": -4.6,
+    "spl": 60.4,
+    "threshold": 8.6,
+    "loudness": 14.536280748362795
+   },
+   {
+    "fc_hz": 400.0,
+    "dbrel": -8.8,
+    "spl": 56.2,
+    "threshold": 6.2,
+    "loudness": 13.154020076765327
+   },
+   {
+    "fc_hz": 500.0,
+    "dbrel": -12.5,
+    "spl": 52.5,
+    "threshold": 4.4,
+    "loudness": 11.763998649365156
+   },
+   {
+    "fc_hz": 630.0,
+    "dbrel": -8.8,
+    "spl": 56.2,
+    "threshold": 3.0,
+    "loudness": 15.704296505872158
+   },
+   {
+    "fc_hz": 800.0,
+    "dbrel": -12.3,
+    "spl": 52.7,
+    "threshold": 2.2,
+    "loudness": 13.484775237786858
+   },
+   {
+    "fc_hz": 1000.0,
+    "dbrel": -16.6,
+    "spl": 48.4,
+    "threshold": 2.4,
+    "loudness": 10.4416020630351
+   },
+   {
+    "fc_hz": 1250.0,
+    "dbrel": -19.2,
+    "spl": 45.8,
+    "threshold": 3.5,
+    "loudness": 8.379233417426498
+   },
+   {
+    "fc_hz": 1600.0,
+    "dbrel": -25.3,
+    "spl": 39.7,
+    "threshold": 1.7,
+    "loudness": 6.466333625551775
+   },
+   {
+    "fc_hz": 2000.0,
+    "dbrel": -29.7,
+    "spl": 35.3,
+    "threshold": -1.3,
+    "loudness": 5.955526988283663
+   },
+   {
+    "fc_hz": 2500.0,
+    "dbrel": -35.5,
+    "spl": 29.5,
+    "threshold": -4.2,
+    "loudness": 4.956755642901038
+   },
+   {
+    "fc_hz": 3150.0,
+    "dbrel": -44.1,
+    "spl": 20.9,
+    "threshold": -6.0,
+    "loudness": 3.156962483346505
+   },
+   {
+    "fc_hz": 4000.0,
+    "dbrel": -34.6,
+    "spl": 30.4,
+    "threshold": -5.4,
+    "loudness": 5.6517446911904505
+   },
+   {
+    "fc_hz": 5000.0,
+    "dbrel": -28.0,
+    "spl": 37.0,
+    "threshold": -1.5,
+    "loudness": 6.696253649802305
+   },
+   {
+    "fc_hz": 6300.0,
+    "dbrel": -33.5,
+    "spl": 31.5,
+    "threshold": 5.0,
+    "loudness": 3.0789006167114943
+   },
+   {
+    "fc_hz": 8000.0,
+    "dbrel": -37.0,
+    "spl": 28.0,
+    "threshold": 12.5,
+    "loudness": 1.2686813121517773
+   },
+   {
+    "fc_hz": 10000.0,
+    "dbrel": -37.4,
+    "spl": 27.6,
+    "threshold": 13.2,
+    "loudness": 1.1405475735348434
+   },
+   {
+    "fc_hz": 12500.0,
+    "dbrel": -44.2,
+    "spl": 20.8,
+    "threshold": 18.2,
+    "loudness": 0.14685092038461622
+   },
+   {
+    "fc_hz": 16000.0,
+    "dbrel": -52.7,
+    "spl": 12.3,
+    "threshold": 40.5,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 20000.0,
+    "dbrel": -63.2,
+    "spl": 1.8,
+    "threshold": 72.5,
+    "loudness": 0.0
+   }
+  ]
+ },
+ "48k_final_stereo": {
+  "file": "/Users/Timothy/reusemac/John_final_48k.wav",
+  "sr": 48000,
+  "duration_s": 616.07,
+  "active_frac": 0.736,
+  "active_dbfs": -21.1,
+  "bands": [
+   {
+    "band_khz": "0-2",
+    "energy_frac": 0.9981089040235522,
+    "dbrel_total": -0.0,
+    "abs_dbfs": -18.0,
+    "flatness": 0.001,
+    "env_corr_0_4k": 1.0
+   },
+   {
+    "band_khz": "2-4",
+    "energy_frac": 0.00037613817075117767,
+    "dbrel_total": -34.2,
+    "abs_dbfs": -52.3,
+    "flatness": 0.009,
+    "env_corr_0_4k": 0.4
+   },
+   {
+    "band_khz": "4-6",
+    "energy_frac": 0.0008940011274353906,
+    "dbrel_total": -30.5,
+    "abs_dbfs": -48.5,
+    "flatness": 0.001,
+    "env_corr_0_4k": -0.11
+   },
+   {
+    "band_khz": "6-8",
+    "energy_frac": 0.00035735132658756786,
+    "dbrel_total": -34.5,
+    "abs_dbfs": -52.5,
+    "flatness": 0.003,
+    "env_corr_0_4k": -0.18
+   },
+   {
+    "band_khz": "8-10",
+    "energy_frac": 0.00017061980998467027,
+    "dbrel_total": -37.7,
+    "abs_dbfs": -55.7,
+    "flatness": 0.004,
+    "env_corr_0_4k": -0.19
+   },
+   {
+    "band_khz": "10-12",
+    "energy_frac": 6.432286633463252e-05,
+    "dbrel_total": -41.9,
+    "abs_dbfs": -59.9,
+    "flatness": 0.006,
+    "env_corr_0_4k": -0.18
+   },
+   {
+    "band_khz": "12-14",
+    "energy_frac": 2.07905840144603e-05,
+    "dbrel_total": -46.8,
+    "abs_dbfs": -64.8,
+    "flatness": 0.009,
+    "env_corr_0_4k": -0.19
+   },
+   {
+    "band_khz": "14-16",
+    "energy_frac": 5.547466684939547e-06,
+    "dbrel_total": -52.6,
+    "abs_dbfs": -70.6,
+    "flatness": 0.016,
+    "env_corr_0_4k": -0.19
+   },
+   {
+    "band_khz": "16-18",
+    "energy_frac": 1.7256736843740947e-06,
+    "dbrel_total": -57.6,
+    "abs_dbfs": -75.6,
+    "flatness": 0.024,
+    "env_corr_0_4k": -0.19
+   },
+   {
+    "band_khz": "18-20",
+    "energy_frac": 4.816772665796012e-07,
+    "dbrel_total": -63.2,
+    "abs_dbfs": -81.2,
+    "flatness": 0.046,
+    "env_corr_0_4k": -0.19
+   },
+   {
+    "band_khz": "20-22",
+    "energy_frac": 1.009708470846262e-07,
+    "dbrel_total": -70.0,
+    "abs_dbfs": -88.0,
+    "flatness": 0.075,
+    "env_corr_0_4k": -0.17
+   },
+   {
+    "band_khz": "22-24",
+    "energy_frac": 1.628251445111861e-08,
+    "dbrel_total": -77.9,
+    "abs_dbfs": -95.9,
+    "flatness": 0.041,
+    "env_corr_0_4k": -0.16
+   }
+  ],
+  "cum_energy_frac": {
+   ">4kHz": 0.0016,
+   ">8kHz": 0.0004,
+   ">12kHz": 0.0,
+   ">16kHz": 0.0,
+   ">20kHz": 0.0
+  },
+  "cum_aw_energy_frac": {
+   ">4kHz": 1.0,
+   ">8kHz": 0.9766,
+   ">12kHz": 0.6831,
+   ">16kHz": 0.3793,
+   ">20kHz": 0.1137
+  },
+  "cum_loudness_frac": {
+   ">4kHz": 0.1047,
+   ">8kHz": 0.017,
+   ">12kHz": 0.0011,
+   ">16kHz": 0.0,
+   ">20kHz": 0.0
+  },
+  "thirds": [
+   {
+    "fc_hz": 25.0,
+    "dbrel": -47.5,
+    "spl": 17.5,
+    "threshold": 68.7,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 50.0,
+    "dbrel": -45.3,
+    "spl": 19.7,
+    "threshold": 44.0,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 63.0,
+    "dbrel": -38.8,
+    "spl": 26.2,
+    "threshold": 37.5,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 100.0,
+    "dbrel": -27.5,
+    "spl": 37.5,
+    "threshold": 26.5,
+    "loudness": 0.7906824576091815
+   },
+   {
+    "fc_hz": 125.0,
+    "dbrel": -18.4,
+    "spl": 46.6,
+    "threshold": 22.1,
+    "loudness": 2.6609998270140895
+   },
+   {
+    "fc_hz": 160.0,
+    "dbrel": -12.0,
+    "spl": 53.0,
+    "threshold": 17.9,
+    "loudness": 5.426792487571369
+   },
+   {
+    "fc_hz": 200.0,
+    "dbrel": -10.2,
+    "spl": 54.8,
+    "threshold": 14.4,
+    "loudness": 7.483284688299358
+   },
+   {
+    "fc_hz": 250.0,
+    "dbrel": -11.6,
+    "spl": 53.4,
+    "threshold": 11.4,
+    "loudness": 8.26258801838868
+   },
+   {
+    "fc_hz": 315.0,
+    "dbrel": -4.4,
+    "spl": 60.6,
+    "threshold": 8.6,
+    "loudness": 14.689790796472604
+   },
+   {
+    "fc_hz": 400.0,
+    "dbrel": -8.9,
+    "spl": 56.1,
+    "threshold": 6.2,
+    "loudness": 13.031103730273093
+   },
+   {
+    "fc_hz": 500.0,
+    "dbrel": -12.7,
+    "spl": 52.3,
+    "threshold": 4.4,
+    "loudness": 11.637881555389527
+   },
+   {
+    "fc_hz": 630.0,
+    "dbrel": -9.1,
+    "spl": 55.9,
+    "threshold": 3.0,
+    "loudness": 15.512246653170592
+   },
+   {
+    "fc_hz": 800.0,
+    "dbrel": -12.7,
+    "spl": 52.3,
+    "threshold": 2.2,
+    "loudness": 13.197514334437416
+   },
+   {
+    "fc_hz": 1000.0,
+    "dbrel": -17.3,
+    "spl": 47.7,
+    "threshold": 2.4,
+    "loudness": 10.038316089027722
+   },
+   {
+    "fc_hz": 1250.0,
+    "dbrel": -19.9,
+    "spl": 45.1,
+    "threshold": 3.5,
+    "loudness": 8.04743660803544
+   },
+   {
+    "fc_hz": 1600.0,
+    "dbrel": -26.1,
+    "spl": 38.9,
+    "threshold": 1.7,
+    "loudness": 6.154816050627682
+   },
+   {
+    "fc_hz": 2000.0,
+    "dbrel": -31.2,
+    "spl": 33.8,
+    "threshold": -1.3,
+    "loudness": 5.406110413579114
+   },
+   {
+    "fc_hz": 2500.0,
+    "dbrel": -38.8,
+    "spl": 26.2,
+    "threshold": -4.2,
+    "loudness": 4.012810237357948
+   },
+   {
+    "fc_hz": 3150.0,
+    "dbrel": -49.5,
+    "spl": 15.5,
+    "threshold": -6.0,
+    "loudness": 2.122942220188214
+   },
+   {
+    "fc_hz": 4000.0,
+    "dbrel": -39.2,
+    "spl": 25.8,
+    "threshold": -5.4,
+    "loudness": 4.222909044479759
+   },
+   {
+    "fc_hz": 5000.0,
+    "dbrel": -30.9,
+    "spl": 34.1,
+    "threshold": -1.5,
+    "loudness": 5.597767398913003
+   },
+   {
+    "fc_hz": 6300.0,
+    "dbrel": -35.0,
+    "spl": 30.0,
+    "threshold": 5.0,
+    "loudness": 2.758644586843358
+   },
+   {
+    "fc_hz": 8000.0,
+    "dbrel": -37.2,
+    "spl": 27.8,
+    "threshold": 12.5,
+    "loudness": 1.2436173816143539
+   },
+   {
+    "fc_hz": 10000.0,
+    "dbrel": -38.3,
+    "spl": 26.7,
+    "threshold": 13.2,
+    "loudness": 1.0399634274841714
+   },
+   {
+    "fc_hz": 12500.0,
+    "dbrel": -44.1,
+    "spl": 20.9,
+    "threshold": 18.2,
+    "loudness": 0.15571059680749877
+   },
+   {
+    "fc_hz": 16000.0,
+    "dbrel": -51.8,
+    "spl": 13.2,
+    "threshold": 40.5,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 20000.0,
+    "dbrel": -61.5,
+    "spl": 3.5,
+    "threshold": 72.5,
+    "loudness": 0.0
+   }
+  ]
+ },
+ "16k_run_upsampled": {
+  "file": "/Users/Timothy/reusemac/John_enhanced_16k_v3.wav",
+  "sr": 48000,
+  "duration_s": 616.07,
+  "active_frac": 0.773,
+  "active_dbfs": -21.3,
+  "bands": [
+   {
+    "band_khz": "0-2",
+    "energy_frac": 0.9977867081448736,
+    "dbrel_total": -0.0,
+    "abs_dbfs": -17.6,
+    "flatness": 0.001,
+    "env_corr_0_4k": 1.0
+   },
+   {
+    "band_khz": "2-4",
+    "energy_frac": 0.0007268175290267686,
+    "dbrel_total": -31.4,
+    "abs_dbfs": -48.9,
+    "flatness": 0.009,
+    "env_corr_0_4k": 0.41
+   },
+   {
+    "band_khz": "4-6",
+    "energy_frac": 0.0012350449771189335,
+    "dbrel_total": -29.1,
+    "abs_dbfs": -46.6,
+    "flatness": 0.001,
+    "env_corr_0_4k": -0.11
+   },
+   {
+    "band_khz": "6-8",
+    "energy_frac": 0.00025086023367288307,
+    "dbrel_total": -36.0,
+    "abs_dbfs": -53.6,
+    "flatness": 0.002,
+    "env_corr_0_4k": -0.16
+   },
+   {
+    "band_khz": "8-10",
+    "energy_frac": 5.690912593190191e-07,
+    "dbrel_total": -62.4,
+    "abs_dbfs": -80.0,
+    "flatness": 0.0,
+    "env_corr_0_4k": -0.17
+   },
+   {
+    "band_khz": "10-12",
+    "energy_frac": 1.167260482922224e-13,
+    "dbrel_total": -129.3,
+    "abs_dbfs": -146.9,
+    "flatness": 0.005,
+    "env_corr_0_4k": -0.12
+   },
+   {
+    "band_khz": "12-14",
+    "energy_frac": 1.9137066628728407e-14,
+    "dbrel_total": -137.2,
+    "abs_dbfs": -154.7,
+    "flatness": 0.016,
+    "env_corr_0_4k": 0.35
+   },
+   {
+    "band_khz": "14-16",
+    "energy_frac": 1.4624734560270247e-11,
+    "dbrel_total": -108.3,
+    "abs_dbfs": -125.9,
+    "flatness": 0.001,
+    "env_corr_0_4k": 0.94
+   },
+   {
+    "band_khz": "16-18",
+    "energy_frac": 9.273383405008775e-12,
+    "dbrel_total": -110.3,
+    "abs_dbfs": -127.9,
+    "flatness": 0.001,
+    "env_corr_0_4k": 0.86
+   },
+   {
+    "band_khz": "18-20",
+    "energy_frac": 6.663540378762325e-15,
+    "dbrel_total": -141.8,
+    "abs_dbfs": -159.3,
+    "flatness": 0.015,
+    "env_corr_0_4k": 0.4
+   },
+   {
+    "band_khz": "20-22",
+    "energy_frac": 6.420249703481422e-15,
+    "dbrel_total": -141.9,
+    "abs_dbfs": -159.5,
+    "flatness": 0.011,
+    "env_corr_0_4k": -0.09
+   },
+   {
+    "band_khz": "22-24",
+    "energy_frac": 1.4209035800576393e-15,
+    "dbrel_total": -148.5,
+    "abs_dbfs": -166.0,
+    "flatness": 0.033,
+    "env_corr_0_4k": -0.1
+   }
+  ],
+  "cum_energy_frac": {
+   ">4kHz": 0.0017,
+   ">8kHz": 0.0,
+   ">12kHz": 0.0,
+   ">16kHz": 0.0,
+   ">20kHz": 0.0
+  },
+  "cum_aw_energy_frac": {
+   ">4kHz": 0.9989,
+   ">8kHz": 0.1442,
+   ">12kHz": 0.0,
+   ">16kHz": 0.0,
+   ">20kHz": 0.0
+  },
+  "cum_loudness_frac": {
+   ">4kHz": 0.0989,
+   ">8kHz": 0.0015,
+   ">12kHz": 0.0,
+   ">16kHz": 0.0,
+   ">20kHz": 0.0
+  },
+  "thirds": [
+   {
+    "fc_hz": 25.0,
+    "dbrel": -45.5,
+    "spl": 19.5,
+    "threshold": 68.7,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 50.0,
+    "dbrel": -42.9,
+    "spl": 22.1,
+    "threshold": 44.0,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 63.0,
+    "dbrel": -37.5,
+    "spl": 27.5,
+    "threshold": 37.5,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 100.0,
+    "dbrel": -27.4,
+    "spl": 37.6,
+    "threshold": 26.5,
+    "loudness": 0.7960545417640872
+   },
+   {
+    "fc_hz": 125.0,
+    "dbrel": -18.5,
+    "spl": 46.5,
+    "threshold": 22.1,
+    "loudness": 2.6338347558432638
+   },
+   {
+    "fc_hz": 160.0,
+    "dbrel": -12.1,
+    "spl": 52.9,
+    "threshold": 17.9,
+    "loudness": 5.387798535591522
+   },
+   {
+    "fc_hz": 200.0,
+    "dbrel": -10.4,
+    "spl": 54.6,
+    "threshold": 14.4,
+    "loudness": 7.4085559252009485
+   },
+   {
+    "fc_hz": 250.0,
+    "dbrel": -11.6,
+    "spl": 53.4,
+    "threshold": 11.4,
+    "loudness": 8.231292590938736
+   },
+   {
+    "fc_hz": 315.0,
+    "dbrel": -4.3,
+    "spl": 60.7,
+    "threshold": 8.6,
+    "loudness": 14.763586111000633
+   },
+   {
+    "fc_hz": 400.0,
+    "dbrel": -9.1,
+    "spl": 55.9,
+    "threshold": 6.2,
+    "loudness": 12.896794378857985
+   },
+   {
+    "fc_hz": 500.0,
+    "dbrel": -12.8,
+    "spl": 52.2,
+    "threshold": 4.4,
+    "loudness": 11.569823734156016
+   },
+   {
+    "fc_hz": 630.0,
+    "dbrel": -9.0,
+    "spl": 56.0,
+    "threshold": 3.0,
+    "loudness": 15.585862849344004
+   },
+   {
+    "fc_hz": 800.0,
+    "dbrel": -12.6,
+    "spl": 52.4,
+    "threshold": 2.2,
+    "loudness": 13.291822277783691
+   },
+   {
+    "fc_hz": 1000.0,
+    "dbrel": -17.1,
+    "spl": 47.9,
+    "threshold": 2.4,
+    "loudness": 10.102986616440724
+   },
+   {
+    "fc_hz": 1250.0,
+    "dbrel": -19.7,
+    "spl": 45.3,
+    "threshold": 3.5,
+    "loudness": 8.1337267309814
+   },
+   {
+    "fc_hz": 1600.0,
+    "dbrel": -25.7,
+    "spl": 39.3,
+    "threshold": 1.7,
+    "loudness": 6.326811842409153
+   },
+   {
+    "fc_hz": 2000.0,
+    "dbrel": -30.1,
+    "spl": 34.9,
+    "threshold": -1.3,
+    "loudness": 5.818317538507541
+   },
+   {
+    "fc_hz": 2500.0,
+    "dbrel": -35.3,
+    "spl": 29.7,
+    "threshold": -4.2,
+    "loudness": 5.032096945646066
+   },
+   {
+    "fc_hz": 3150.0,
+    "dbrel": -44.1,
+    "spl": 20.9,
+    "threshold": -6.0,
+    "loudness": 3.152979816312028
+   },
+   {
+    "fc_hz": 4000.0,
+    "dbrel": -35.2,
+    "spl": 29.8,
+    "threshold": -5.4,
+    "loudness": 5.466106876017975
+   },
+   {
+    "fc_hz": 5000.0,
+    "dbrel": -29.6,
+    "spl": 35.4,
+    "threshold": -1.5,
+    "loudness": 6.050947475956633
+   },
+   {
+    "fc_hz": 6300.0,
+    "dbrel": -35.5,
+    "spl": 29.5,
+    "threshold": 5.0,
+    "loudness": 2.655344557527791
+   },
+   {
+    "fc_hz": 8000.0,
+    "dbrel": -48.8,
+    "spl": 16.2,
+    "threshold": 12.5,
+    "loudness": 0.21425299051081903
+   },
+   {
+    "fc_hz": 10000.0,
+    "dbrel": -86.1,
+    "spl": -21.1,
+    "threshold": 13.2,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 12500.0,
+    "dbrel": -130.9,
+    "spl": -65.9,
+    "threshold": 18.2,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 16000.0,
+    "dbrel": -106.0,
+    "spl": -41.0,
+    "threshold": 40.5,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 20000.0,
+    "dbrel": -138.0,
+    "spl": -73.0,
+    "threshold": 72.5,
+    "loudness": 0.0
+   }
+  ]
+ },
+ "24k_run_upsampled": {
+  "file": "/Users/Timothy/reusemac/John_enhanced_24k.wav",
+  "sr": 48000,
+  "duration_s": 616.07,
+  "active_frac": 0.761,
+  "active_dbfs": -21.6,
+  "bands": [
+   {
+    "band_khz": "0-2",
+    "energy_frac": 0.9974630443074045,
+    "dbrel_total": -0.0,
+    "abs_dbfs": -18.0,
+    "flatness": 0.001,
+    "env_corr_0_4k": 1.0
+   },
+   {
+    "band_khz": "2-4",
+    "energy_frac": 0.0007257725364988875,
+    "dbrel_total": -31.4,
+    "abs_dbfs": -49.4,
+    "flatness": 0.008,
+    "env_corr_0_4k": 0.41
+   },
+   {
+    "band_khz": "4-6",
+    "energy_frac": 0.0013520186366269018,
+    "dbrel_total": -28.7,
+    "abs_dbfs": -46.7,
+    "flatness": 0.001,
+    "env_corr_0_4k": -0.11
+   },
+   {
+    "band_khz": "6-8",
+    "energy_frac": 0.00028711953451928415,
+    "dbrel_total": -35.4,
+    "abs_dbfs": -53.5,
+    "flatness": 0.002,
+    "env_corr_0_4k": -0.16
+   },
+   {
+    "band_khz": "8-10",
+    "energy_frac": 0.00012814109782119525,
+    "dbrel_total": -38.9,
+    "abs_dbfs": -57.0,
+    "flatness": 0.003,
+    "env_corr_0_4k": -0.18
+   },
+   {
+    "band_khz": "10-12",
+    "energy_frac": 4.3405773707690826e-05,
+    "dbrel_total": -43.6,
+    "abs_dbfs": -61.7,
+    "flatness": 0.003,
+    "env_corr_0_4k": -0.17
+   },
+   {
+    "band_khz": "12-14",
+    "energy_frac": 4.981033610855751e-07,
+    "dbrel_total": -63.0,
+    "abs_dbfs": -81.1,
+    "flatness": 0.001,
+    "env_corr_0_4k": -0.17
+   },
+   {
+    "band_khz": "14-16",
+    "energy_frac": 4.2176973312097377e-13,
+    "dbrel_total": -123.7,
+    "abs_dbfs": -141.8,
+    "flatness": 0.001,
+    "env_corr_0_4k": -0.09
+   },
+   {
+    "band_khz": "16-18",
+    "energy_frac": 1.817790246272344e-14,
+    "dbrel_total": -137.4,
+    "abs_dbfs": -155.4,
+    "flatness": 0.007,
+    "env_corr_0_4k": -0.16
+   },
+   {
+    "band_khz": "18-20",
+    "energy_frac": 4.5887154351291274e-14,
+    "dbrel_total": -133.4,
+    "abs_dbfs": -151.4,
+    "flatness": 0.003,
+    "env_corr_0_4k": -0.1
+   },
+   {
+    "band_khz": "20-22",
+    "energy_frac": 1.4293810544865133e-14,
+    "dbrel_total": -138.4,
+    "abs_dbfs": -156.5,
+    "flatness": 0.01,
+    "env_corr_0_4k": 0.38
+   },
+   {
+    "band_khz": "22-24",
+    "energy_frac": 9.559989669882176e-12,
+    "dbrel_total": -110.2,
+    "abs_dbfs": -128.2,
+    "flatness": 0.001,
+    "env_corr_0_4k": 0.74
+   }
+  ],
+  "cum_energy_frac": {
+   ">4kHz": 0.002,
+   ">8kHz": 0.0002,
+   ">12kHz": 0.0,
+   ">16kHz": 0.0,
+   ">20kHz": 0.0
+  },
+  "cum_aw_energy_frac": {
+   ">4kHz": 0.9999,
+   ">8kHz": 0.9138,
+   ">12kHz": 0.1229,
+   ">16kHz": 0.0,
+   ">20kHz": 0.0
+  },
+  "cum_loudness_frac": {
+   ">4kHz": 0.1104,
+   ">8kHz": 0.0128,
+   ">12kHz": 0.0,
+   ">16kHz": 0.0,
+   ">20kHz": 0.0
+  },
+  "thirds": [
+   {
+    "fc_hz": 25.0,
+    "dbrel": -46.5,
+    "spl": 18.5,
+    "threshold": 68.7,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 50.0,
+    "dbrel": -43.4,
+    "spl": 21.6,
+    "threshold": 44.0,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 63.0,
+    "dbrel": -37.9,
+    "spl": 27.1,
+    "threshold": 37.5,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 100.0,
+    "dbrel": -27.5,
+    "spl": 37.5,
+    "threshold": 26.5,
+    "loudness": 0.7889701925829704
+   },
+   {
+    "fc_hz": 125.0,
+    "dbrel": -18.6,
+    "spl": 46.4,
+    "threshold": 22.1,
+    "loudness": 2.6255229263953703
+   },
+   {
+    "fc_hz": 160.0,
+    "dbrel": -12.2,
+    "spl": 52.8,
+    "threshold": 17.9,
+    "loudness": 5.362536213228163
+   },
+   {
+    "fc_hz": 200.0,
+    "dbrel": -10.4,
+    "spl": 54.6,
+    "threshold": 14.4,
+    "loudness": 7.398470065760659
+   },
+   {
+    "fc_hz": 250.0,
+    "dbrel": -11.6,
+    "spl": 53.4,
+    "threshold": 11.4,
+    "loudness": 8.232115127748209
+   },
+   {
+    "fc_hz": 315.0,
+    "dbrel": -4.4,
+    "spl": 60.6,
+    "threshold": 8.6,
+    "loudness": 14.713515339260706
+   },
+   {
+    "fc_hz": 400.0,
+    "dbrel": -9.0,
+    "spl": 56.0,
+    "threshold": 6.2,
+    "loudness": 12.9657833792704
+   },
+   {
+    "fc_hz": 500.0,
+    "dbrel": -12.7,
+    "spl": 52.3,
+    "threshold": 4.4,
+    "loudness": 11.63401928712075
+   },
+   {
+    "fc_hz": 630.0,
+    "dbrel": -8.9,
+    "spl": 56.1,
+    "threshold": 3.0,
+    "loudness": 15.616156880031774
+   },
+   {
+    "fc_hz": 800.0,
+    "dbrel": -12.5,
+    "spl": 52.5,
+    "threshold": 2.2,
+    "loudness": 13.332739137998159
+   },
+   {
+    "fc_hz": 1000.0,
+    "dbrel": -17.0,
+    "spl": 48.0,
+    "threshold": 2.4,
+    "loudness": 10.16759654370878
+   },
+   {
+    "fc_hz": 1250.0,
+    "dbrel": -19.6,
+    "spl": 45.4,
+    "threshold": 3.5,
+    "loudness": 8.192859312785167
+   },
+   {
+    "fc_hz": 1600.0,
+    "dbrel": -25.6,
+    "spl": 39.4,
+    "threshold": 1.7,
+    "loudness": 6.369624937808048
+   },
+   {
+    "fc_hz": 2000.0,
+    "dbrel": -30.0,
+    "spl": 35.0,
+    "threshold": -1.3,
+    "loudness": 5.845657624522462
+   },
+   {
+    "fc_hz": 2500.0,
+    "dbrel": -35.4,
+    "spl": 29.6,
+    "threshold": -4.2,
+    "loudness": 5.005185136276912
+   },
+   {
+    "fc_hz": 3150.0,
+    "dbrel": -44.2,
+    "spl": 20.8,
+    "threshold": -6.0,
+    "loudness": 3.1436075163603237
+   },
+   {
+    "fc_hz": 4000.0,
+    "dbrel": -35.0,
+    "spl": 30.0,
+    "threshold": -5.4,
+    "loudness": 5.529612266583706
+   },
+   {
+    "fc_hz": 5000.0,
+    "dbrel": -29.2,
+    "spl": 35.8,
+    "threshold": -1.5,
+    "loudness": 6.211652681180214
+   },
+   {
+    "fc_hz": 6300.0,
+    "dbrel": -35.4,
+    "spl": 29.6,
+    "threshold": 5.0,
+    "loudness": 2.6793877210467816
+   },
+   {
+    "fc_hz": 8000.0,
+    "dbrel": -40.3,
+    "spl": 24.7,
+    "threshold": 12.5,
+    "loudness": 0.9126401342558543
+   },
+   {
+    "fc_hz": 10000.0,
+    "dbrel": -38.9,
+    "spl": 26.1,
+    "threshold": 13.2,
+    "loudness": 0.9773423360895028
+   },
+   {
+    "fc_hz": 12500.0,
+    "dbrel": -53.3,
+    "spl": 11.7,
+    "threshold": 18.2,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 16000.0,
+    "dbrel": -132.5,
+    "spl": -67.5,
+    "threshold": 40.5,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 20000.0,
+    "dbrel": -130.8,
+    "spl": -65.8,
+    "threshold": 72.5,
+    "loudness": 0.0
+   }
+  ]
+ },
+ "mic_test2_input": {
+  "file": "/Users/Timothy/reusemac/testdata/mic_test2.wav",
+  "sr": 44100,
+  "duration_s": 5.1,
+  "active_frac": 0.498,
+  "active_dbfs": -27.9,
+  "bands": [
+   {
+    "band_khz": "0-2",
+    "energy_frac": 0.8930660087016731,
+    "dbrel_total": -0.5,
+    "abs_dbfs": -21.9,
+    "flatness": 0.002,
+    "env_corr_0_4k": 1.0
+   },
+   {
+    "band_khz": "2-4",
+    "energy_frac": 0.0041722489552745295,
+    "dbrel_total": -23.8,
+    "abs_dbfs": -45.2,
+    "flatness": 0.009,
+    "env_corr_0_4k": 0.46
+   },
+   {
+    "band_khz": "4-6",
+    "energy_frac": 0.005763664865224591,
+    "dbrel_total": -22.4,
+    "abs_dbfs": -43.8,
+    "flatness": 0.005,
+    "env_corr_0_4k": -0.1
+   },
+   {
+    "band_khz": "6-8",
+    "energy_frac": 0.007982550979907348,
+    "dbrel_total": -21.0,
+    "abs_dbfs": -42.4,
+    "flatness": 0.009,
+    "env_corr_0_4k": -0.09
+   },
+   {
+    "band_khz": "8-10",
+    "energy_frac": 0.008689482636325501,
+    "dbrel_total": -20.6,
+    "abs_dbfs": -42.0,
+    "flatness": 0.021,
+    "env_corr_0_4k": -0.01
+   },
+   {
+    "band_khz": "10-12",
+    "energy_frac": 0.020369387396311042,
+    "dbrel_total": -16.9,
+    "abs_dbfs": -38.3,
+    "flatness": 0.024,
+    "env_corr_0_4k": 0.03
+   },
+   {
+    "band_khz": "12-14",
+    "energy_frac": 0.0586108806839144,
+    "dbrel_total": -12.3,
+    "abs_dbfs": -33.7,
+    "flatness": 0.007,
+    "env_corr_0_4k": 0.02
+   },
+   {
+    "band_khz": "14-16",
+    "energy_frac": 0.0013457413737262892,
+    "dbrel_total": -28.7,
+    "abs_dbfs": -50.1,
+    "flatness": 0.001,
+    "env_corr_0_4k": -0.01
+   },
+   {
+    "band_khz": "16-18",
+    "energy_frac": 2.745783184100125e-08,
+    "dbrel_total": -75.6,
+    "abs_dbfs": -97.0,
+    "flatness": 0.084,
+    "env_corr_0_4k": -0.09
+   },
+   {
+    "band_khz": "18-20",
+    "energy_frac": 4.030045030567228e-09,
+    "dbrel_total": -83.9,
+    "abs_dbfs": -105.4,
+    "flatness": 0.405,
+    "env_corr_0_4k": 0.0
+   },
+   {
+    "band_khz": "20-22",
+    "energy_frac": 2.8356110124788312e-09,
+    "dbrel_total": -85.5,
+    "abs_dbfs": -106.9,
+    "flatness": 0.509,
+    "env_corr_0_4k": -0.12
+   },
+   {
+    "band_khz": "22-24",
+    "energy_frac": 8.415522319635431e-11,
+    "dbrel_total": -100.7,
+    "abs_dbfs": -122.2,
+    "flatness": 0.471,
+    "env_corr_0_4k": -0.01
+   }
+  ],
+  "cum_energy_frac": {
+   ">4kHz": 0.1033,
+   ">8kHz": 0.0935,
+   ">12kHz": 0.0728,
+   ">16kHz": 0.0005,
+   ">20kHz": 0.0
+  },
+  "cum_aw_energy_frac": {
+   ">4kHz": 1.0,
+   ">8kHz": 0.9995,
+   ">12kHz": 0.9632,
+   ">16kHz": 0.0316,
+   ">20kHz": 0.0
+  },
+  "cum_loudness_frac": {
+   ">4kHz": 0.2247,
+   ">8kHz": 0.0909,
+   ">12kHz": 0.0345,
+   ">16kHz": 0.0,
+   ">20kHz": 0.0
+  },
+  "thirds": [
+   {
+    "fc_hz": 40.0,
+    "dbrel": -29.4,
+    "spl": 35.6,
+    "threshold": 51.1,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 63.0,
+    "dbrel": -26.4,
+    "spl": 38.6,
+    "threshold": 37.5,
+    "loudness": 0.06102178795626001
+   },
+   {
+    "fc_hz": 80.0,
+    "dbrel": -23.8,
+    "spl": 41.2,
+    "threshold": 31.5,
+    "loudness": 0.6681334177838267
+   },
+   {
+    "fc_hz": 100.0,
+    "dbrel": -10.3,
+    "spl": 54.7,
+    "threshold": 26.5,
+    "loudness": 3.441397226704259
+   },
+   {
+    "fc_hz": 125.0,
+    "dbrel": -4.3,
+    "spl": 60.7,
+    "threshold": 22.1,
+    "loudness": 6.742802673372182
+   },
+   {
+    "fc_hz": 160.0,
+    "dbrel": -7.6,
+    "spl": 57.4,
+    "threshold": 17.9,
+    "loudness": 7.090300409285044
+   },
+   {
+    "fc_hz": 200.0,
+    "dbrel": -22.2,
+    "spl": 42.8,
+    "threshold": 14.4,
+    "loudness": 3.4961216254677003
+   },
+   {
+    "fc_hz": 250.0,
+    "dbrel": -12.4,
+    "spl": 52.6,
+    "threshold": 11.4,
+    "loudness": 7.868561742972176
+   },
+   {
+    "fc_hz": 315.0,
+    "dbrel": -23.1,
+    "spl": 41.9,
+    "threshold": 8.6,
+    "loudness": 4.824223635204187
+   },
+   {
+    "fc_hz": 400.0,
+    "dbrel": -14.9,
+    "spl": 50.1,
+    "threshold": 6.2,
+    "loudness": 9.202213147172026
+   },
+   {
+    "fc_hz": 500.0,
+    "dbrel": -16.6,
+    "spl": 48.4,
+    "threshold": 4.4,
+    "loudness": 9.30293746884098
+   },
+   {
+    "fc_hz": 630.0,
+    "dbrel": -14.1,
+    "spl": 50.9,
+    "threshold": 3.0,
+    "loudness": 11.621497333407296
+   },
+   {
+    "fc_hz": 800.0,
+    "dbrel": -24.7,
+    "spl": 40.3,
+    "threshold": 2.2,
+    "loudness": 6.532227887785204
+   },
+   {
+    "fc_hz": 1000.0,
+    "dbrel": -13.6,
+    "spl": 51.4,
+    "threshold": 2.4,
+    "loudness": 12.379689487756586
+   },
+   {
+    "fc_hz": 1250.0,
+    "dbrel": -17.8,
+    "spl": 47.2,
+    "threshold": 3.5,
+    "loudness": 9.107949564980377
+   },
+   {
+    "fc_hz": 1600.0,
+    "dbrel": -17.2,
+    "spl": 47.8,
+    "threshold": 1.7,
+    "loudness": 10.467383114699041
+   },
+   {
+    "fc_hz": 2000.0,
+    "dbrel": -26.9,
+    "spl": 38.1,
+    "threshold": -1.3,
+    "loudness": 7.07786672996119
+   },
+   {
+    "fc_hz": 2500.0,
+    "dbrel": -26.2,
+    "spl": 38.8,
+    "threshold": -4.2,
+    "loudness": 8.745321769102858
+   },
+   {
+    "fc_hz": 3150.0,
+    "dbrel": -35.7,
+    "spl": 29.3,
+    "threshold": -6.0,
+    "loudness": 5.483779061993959
+   },
+   {
+    "fc_hz": 4000.0,
+    "dbrel": -31.6,
+    "spl": 33.4,
+    "threshold": -5.4,
+    "loudness": 6.802339040366664
+   },
+   {
+    "fc_hz": 5000.0,
+    "dbrel": -24.0,
+    "spl": 41.0,
+    "threshold": -1.5,
+    "loudness": 8.516406816482835
+   },
+   {
+    "fc_hz": 6300.0,
+    "dbrel": -23.0,
+    "spl": 42.0,
+    "threshold": 5.0,
+    "loudness": 6.108426850731017
+   },
+   {
+    "fc_hz": 8000.0,
+    "dbrel": -20.6,
+    "spl": 44.4,
+    "threshold": 12.5,
+    "loudness": 4.422068048764361
+   },
+   {
+    "fc_hz": 10000.0,
+    "dbrel": -19.2,
+    "spl": 45.8,
+    "threshold": 13.2,
+    "loudness": 4.612452939938664
+   },
+   {
+    "fc_hz": 12500.0,
+    "dbrel": -11.4,
+    "spl": 53.6,
+    "threshold": 18.2,
+    "loudness": 5.517297138521219
+   },
+   {
+    "fc_hz": 16000.0,
+    "dbrel": -33.3,
+    "spl": 31.7,
+    "threshold": 40.5,
+    "loudness": 0.0
+   },
+   {
+    "fc_hz": 20000.0,
+    "dbrel": -81.4,
+    "spl": -16.4,
+    "threshold": 72.5,
+    "loudness": 0.0
+   }
+  ]
+ }
+}
