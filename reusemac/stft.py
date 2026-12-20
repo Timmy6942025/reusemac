@@ -39,7 +39,10 @@ def mag_phase_stft(y: torch.Tensor, sr: int):
     window = torch.hann_window(win, device=y.device, dtype=y.dtype)
     spec = torch.stft(
         y, n_fft, hop_length=hop, win_length=win, window=window,
-        center=True, pad_mode="reflect", normalized=False, return_complex=True,
+        # torch refuses reflect padding when the input is shorter than n_fft // 2
+        # (the last OLA window can be that short)
+        center=True, pad_mode="reflect" if y.shape[-1] > n_fft // 2 else "constant",
+        normalized=False, return_complex=True,
     )
     mag = torch.log1p(torch.abs(spec))
     pha = torch.angle(spec)
@@ -67,6 +70,8 @@ def _periodic_hann(win: int) -> np.ndarray:
 def mag_phase_stft_np(y: np.ndarray, sr: int):
     """Numpy STFT with identical scaling (used by the MLX backend's frontend)."""
     n_fft, hop, win = scaled_stft_cfg(sr)
+    if len(y) == 0:
+        return np.zeros((n_fft // 2 + 1, 0), np.float32), np.zeros((n_fft // 2 + 1, 0), np.float32)
     window = _periodic_hann(win)  # torch.hann_window is periodic, np.hanning is symmetric
     # center=True via reflect padding of win//2 on both sides (torch semantics)
     ypad = np.pad(y, win // 2, mode="reflect") if len(y) > win // 2 else np.pad(y, win // 2, mode="edge")
@@ -97,6 +102,8 @@ def mag_phase_istft_np(mag: np.ndarray, pha: np.ndarray, sr: int, length: int | 
         norm[s:s + win] += w2
     out = np.divide(out, np.maximum(norm, 1e-10))
     out = out[win // 2:]
+    if length is None:  # torch.istft(center=True, length=None) semantics
+        out = out[:max((frames.shape[0] - 1) * hop, 0)]
     if length is not None:
         if len(out) < length:
             out = np.pad(out, (0, length - len(out)))

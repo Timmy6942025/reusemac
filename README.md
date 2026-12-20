@@ -37,8 +37,9 @@ python3.11 -m venv .venv
 ```
 
 The `quality` preset is **adaptive**: it inspects the input's content edge and
-processes at 48 kHz only when the file is band-limited (so bandwidth extension
-can restore air); full-band files keep their native rate. `analyze` shows what
+processes band-limited input at 32 kHz (so bandwidth extension can restore the
+audible 8-12 kHz band at 2/3 the cost of 48 kHz); full-band files keep their
+native rate. `analyze` shows what
 it decided and why.
 
 Weights (~38 MB) download from Hugging Face on first run (or place
@@ -51,7 +52,7 @@ rate is restored to the input's.
 
 | preset | processing sr | window / hop | use when |
 |---|---|---|---|
-| `quality` (default) | native (≤48 k) | 24 s / 12 s | best fidelity; matches upstream behaviour |
+| `quality` (default) | adaptive (native, or 32 k for band-limited) | 24 s / 12 s | best fidelity; matches upstream behaviour |
 | `laptop` | 16 kHz (native if ≤24 k) | 12 s / 6 s | 8 GB Macs, speed over >8 kHz air |
 | `fast` | 8 kHz | 12 s / 6 s | max speed / oldest hardware |
 

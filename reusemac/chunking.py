@@ -42,6 +42,9 @@ def plan_windows(env_rms: np.ndarray, sr: int, n_samples: int,
     coverage weight is ~1 everywhere, including the edges)."""
     W = int(round(window_s * sr))
     hop = max(1, int(round(hop_s * sr)))
+    if hop > W:
+        raise ValueError(f"hop ({hop_s:g} s) must not exceed window ({window_s:g} s): "
+                         "the uncovered gaps would be muted")
     env_per_frame = max(1, int(round(env_frame_s * sr)))
     thr = 10 ** (silence_dbfs / 20.0)
     windows: list[Window] = []
@@ -113,7 +116,14 @@ def run_ola_engine(inp, out: np.memmap, sr: int, windows: list[Window],
         for s0 in range(0, n, blk):
             s1 = min(n, s0 + blk)
             ws = np.asarray(wsum[s0:s1])
-            out[s0:s1] = (np.asarray(out[s0:s1]) / np.maximum(ws, 1e-8)).astype(np.float32)
+            seg = np.asarray(out[s0:s1])
+            zero = ws < 1e-8  # hop == window leaves exact zeros at the seams
+            if zero.any():
+                seg = seg.copy()
+                ws = ws.copy()
+                seg[zero] = np.asarray(inp[s0:s1])[zero]
+                ws[zero] = 1.0
+            out[s0:s1] = (seg / ws).astype(np.float32)
         _flush(out)
     finally:
         del wsum

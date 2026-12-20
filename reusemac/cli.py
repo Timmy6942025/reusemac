@@ -141,7 +141,7 @@ def cmd_enhance(args) -> int:
         encode_from_raw(raw_out, args.output, sample_rate=target_sr, channels=nch,
                         n_frames=n_frames, out_sample_rate=info.sample_rate,
                         expected_out_frames=int(round(n_frames * info.sample_rate / target_sr)))
-        del inp, out  # release memmaps before the finally-block cleanup (Windows locks open files)
+        del inp  # release memmaps before the finally-block cleanup (Windows locks open files)
         dt = time.time() - t0
         dur = n_frames / target_sr
         if args.verbose:

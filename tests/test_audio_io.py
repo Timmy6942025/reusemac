@@ -76,5 +76,13 @@ def test_encode_roundtrip_and_length_trim(tmp_path):
         import soundfile as sf
         y, sr = sf.read(out2)
         assert sr == 44100 and len(y) == 44100
+        # ratio != 1 must keep the whole signal: the trim is in the *output* domain
+        out3 = tmp_path / "out3.wav"
+        encode_from_raw(raw, str(out3), sample_rate=SR, channels=1, n_frames=n,
+                        out_sample_rate=48000, expected_out_frames=48000)
+        y3, sr3 = sf.read(out3)
+        assert sr3 == 48000 and len(y3) == 48000
+        # the tail is not truncated: energy near the end survives the resample+trim
+        assert np.sqrt((y3[-2400:] ** 2).mean()) > 0.05
     finally:
         Path(raw).unlink(missing_ok=True)

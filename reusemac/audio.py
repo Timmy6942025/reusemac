@@ -33,9 +33,12 @@ def probe(path: str | Path) -> AudioInfo:
         capture_output=True, text=True, check=True,
     ).stdout
     d = json.loads(out)
-    st = next(s for s in d["streams"] if "sample_rate" in s)
+    st = next((s for s in d["streams"] if "sample_rate" in s), None)
+    if st is None:
+        raise ValueError(f"no audio stream in {path}")
+    dur = d.get("format", {}).get("duration")
     return AudioInfo(
-        duration_s=float(d["format"]["duration"]),
+        duration_s=0.0 if dur in (None, "N/A") else float(dur),
         sample_rate=int(st["sample_rate"]),
         channels=int(st["channels"]),
         codec=st.get("codec_name", ""),
@@ -115,9 +118,11 @@ def analyze(path: str | Path, max_seconds: float = 120.0) -> dict:
     info = probe(path)
     sr = min(info.sample_rate, 48000)
     cmd = ["ffmpeg", "-v", "error", "-t", str(max_seconds), "-i", str(path),
-           "-f", "f32le", "-ac", "1", "-ar", str(sr), "-"]
+           "-f", "f32le", "-ac", str(info.channels), "-ar", str(sr), "-"]
     raw = subprocess.run(cmd, capture_output=True, check=True).stdout
-    x = np.frombuffer(raw, dtype=np.float32)
+    # mean mixdown, same convention as decode_to_raw (ffmpeg's -ac 1 is power-normalized)
+    x = np.frombuffer(raw, dtype=np.float32).reshape(-1, info.channels).mean(axis=1) \
+        if info.channels > 1 else np.frombuffer(raw, dtype=np.float32)
     if x.size == 0:
         return {"duration_s": info.duration_s, "sample_rate": info.sample_rate,
                 "bandwidth_hz": sr / 2, "noise_floor_dbfs": -120.0, "clipped_frac": 0.0}
@@ -173,15 +178,18 @@ def encode_from_raw(raw_path: str | Path, dst: str, sample_rate: int, channels: 
     `sample_rate` is the sample rate of the raw file; `out_sample_rate`
     (default = sample_rate) resamples on encode.
     """
-    if n_frames is not None:
-        limit = ["-frames:a", str(n_frames)]
-    else:
-        limit = []
     resamp = ["-ar", str(out_sample_rate)] if out_sample_rate and out_sample_rate != sample_rate else []
+    # with a resampler, -frames:a counts output frames and can truncate the
+    # resampled tail; atrim/apad already pin the exact output length there
+    limit = ["-frames:a", str(n_frames)] if n_frames is not None and not resamp else []
     filt = []
     if expected_out_frames is not None and resamp:
-        # resampler may emit ±1 sample vs the source; trim excess to match source length
-        filt = ["-af", f"atrim=end_sample={expected_out_frames},asetpts=N/SR/TB"]
+        # resampler may emit ±1 sample vs the source; trim excess to match source length.
+        # The aresample must be explicit and first: -ar alone is applied at the encoder,
+        # so atrim would otherwise count samples at the *input* rate and cut the tail
+        # by the rate ratio (e.g. 8 % of a 48k->44.1k run).
+        filt = ["-af", f"aresample={out_sample_rate},atrim=end_sample={expected_out_frames},"
+                       f"apad=whole_len={expected_out_frames},asetpts=N/SR/TB"]
     cmd = ["ffmpeg", "-y", "-v", "error",
            "-f", "f32le", "-ac", str(channels), "-ar", str(sample_rate),
            "-i", str(raw_path), *limit,

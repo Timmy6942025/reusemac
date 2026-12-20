@@ -105,7 +105,7 @@ def cumsum_scan(loga: torch.Tensor, b: torch.Tensor, chunk: int = 16, h0: torch.
     for s in range(0, L, chunk):
         la = loga[..., s:s + chunk]
         bc = b[..., s:s + chunk]
-        A = torch.exp(torch.cumsum(la, dim=-1))
+        A = torch.exp(torch.cumsum(la, dim=-1)).clamp_min(torch.finfo(la.dtype).tiny)
         h_out = A * (torch.cumsum(bc / A, dim=-1) + h.unsqueeze(-1))
         outs.append(h_out)
         h = h_out[..., -1]
