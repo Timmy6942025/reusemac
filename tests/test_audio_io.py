@@ -29,17 +29,26 @@ def _make_stereo(path: Path, seconds: float = 2.0):
     return inter
 
 
+def _read_wav(path: Path) -> np.ndarray:
+    """Decode with ffmpeg: no soundfile dependency (it is not installed in CI)."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-"],
+                         capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32)
+
+
 def test_decode_mono_is_mean_mixdown(tmp_path):
     wav = tmp_path / "st.wav"
     inter = _make_stereo(wav)
     raw = temp_raw_path("dec")
     try:
         info, env, n = decode_to_raw(str(wav), raw, SR, channels=1)
-        mono = np.memmap(raw, dtype=np.float32, mode="r")
+        mm = np.memmap(raw, dtype=np.float32, mode="r")
+        mono = np.asarray(mm).copy()
+        del mm  # Windows cannot unlink an open memmap
         ref = inter.mean(axis=1)
         assert n == len(ref)
         # mean mixdown, NOT ffmpeg's power-normalized -ac 1 downmix (x1.41)
-        assert np.sqrt((np.asarray(mono) ** 2).mean()) == pytest.approx(
+        assert np.sqrt((mono ** 2).mean()) == pytest.approx(
             np.sqrt((ref ** 2).mean()), rel=0.01)
         # envelope length matches duration
         assert len(env) >= int(n / SR / 0.1) - 2
@@ -53,8 +62,10 @@ def test_decode_dual_keeps_channels(tmp_path):
     raw = temp_raw_path("dec2")
     try:
         info, env, n = decode_to_raw(str(wav), raw, SR, channels=2)
-        data = np.memmap(raw, dtype=np.float32, mode="r").reshape(n, 2)
-        assert np.allclose(np.asarray(data[:100]), inter[:100], atol=1e-4)
+        mm = np.memmap(raw, dtype=np.float32, mode="r")
+        data = np.asarray(mm).reshape(n, 2)[:100].copy()
+        del mm
+        assert np.allclose(data, inter[:100], atol=1e-4)
     finally:
         Path(raw).unlink(missing_ok=True)
 
@@ -73,15 +84,13 @@ def test_encode_roundtrip_and_length_trim(tmp_path):
         out2 = tmp_path / "out2.wav"
         encode_from_raw(raw, str(out2), sample_rate=SR, channels=1, n_frames=n,
                         out_sample_rate=44100, expected_out_frames=44100)
-        import soundfile as sf
-        y, sr = sf.read(out2)
-        assert sr == 44100 and len(y) == 44100
+        assert probe(out2).sample_rate == 44100 and len(_read_wav(out2)) == 44100
         # ratio != 1 must keep the whole signal: the trim is in the *output* domain
         out3 = tmp_path / "out3.wav"
         encode_from_raw(raw, str(out3), sample_rate=SR, channels=1, n_frames=n,
                         out_sample_rate=48000, expected_out_frames=48000)
-        y3, sr3 = sf.read(out3)
-        assert sr3 == 48000 and len(y3) == 48000
+        y3 = _read_wav(out3)
+        assert probe(out3).sample_rate == 48000 and len(y3) == 48000
         # the tail is not truncated: energy near the end survives the resample+trim
         assert np.sqrt((y3[-2400:] ** 2).mean()) > 0.05
     finally:
