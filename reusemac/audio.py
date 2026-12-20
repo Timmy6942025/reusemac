@@ -63,8 +63,9 @@ def decode_to_raw(src: str, dst_raw: str | Path, target_sr: int, channels: int =
     # downmix is power-normalized (x1.41 for stereo), which shifts the model's
     # operating level. Mean mixdown is deterministic and matches torchaudio.
     dec_ch = info.channels if channels == 1 else channels
-    cmd = ["ffmpeg", "-v", "error", "-i", str(src),
-           "-f", "f32le", "-ac", str(dec_ch), "-ar", str(target_sr), "-"]
+    ac = ["-ac", str(dec_ch)] if dec_ch != info.channels else []
+    cmd = ["ffmpeg", "-v", "error", "-i", str(src), "-map", "0:a:0",
+           "-f", "f32le", *ac, "-ar", str(target_sr), "-"]
     with open(dst_raw, "wb") as fout, subprocess.Popen(
             cmd, stdout=subprocess.PIPE) as proc:
         assert proc.stdout is not None
@@ -83,7 +84,9 @@ def decode_to_raw(src: str, dst_raw: str | Path, target_sr: int, channels: int =
                     arr = mono
                 else:
                     fout.write(arr.tobytes())
-                    arr = arr.mean(axis=1)  # envelope from mixdown
+                    # envelope = cross-channel RMS, not the mixdown: out-of-phase
+                    # or one-sided content must not look like silence
+                    arr = np.sqrt((arr.astype(np.float64) ** 2).mean(axis=1))
             else:
                 fout.write(arr.tobytes())
             # RMS envelope (mono mixdown), exact frame-wise accumulation
@@ -117,7 +120,7 @@ def analyze(path: str | Path, max_seconds: float = 120.0) -> dict:
     """
     info = probe(path)
     sr = min(info.sample_rate, 48000)
-    cmd = ["ffmpeg", "-v", "error", "-t", str(max_seconds), "-i", str(path),
+    cmd = ["ffmpeg", "-v", "error", "-t", str(max_seconds), "-i", str(path), "-map", "0:a:0",
            "-f", "f32le", "-ac", str(info.channels), "-ar", str(sr), "-"]
     raw = subprocess.run(cmd, capture_output=True, check=True).stdout
     # mean mixdown, same convention as decode_to_raw (ffmpeg's -ac 1 is power-normalized)
