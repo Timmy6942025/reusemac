@@ -26,5 +26,4 @@ experiments/**/ReuseKit/
 experiments/**/__pycache__/
 experiments/**/outputs/
 *.progress
-media/
 *.egg-info/
